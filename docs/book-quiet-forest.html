@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BookWise · Reading index</title>
+  <link rel="stylesheet" href="library.css">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'"><script src="browse.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="wordmark" href="index.html">BookWise</a>
+      <h1>Reading index</h1>
+      <p class="edition">Static demo</p>
+      <p>A recommendation demo with fictional titles and synthetic reader ratings.</p>
+    </header>
+    <div class="layout">
+      <section aria-labelledby="find">
+        <h2 id="find">Find a related book</h2>
+        <form id="book-form" action="index.html" method="get">
+          <label for="book">Choose a title</label>
+          <div class="field">
+            <select id="book" name="book" required>
+              
+              <option value="low-tide" data-page="book-low-tide.html">Maps at Low Tide</option>
+              
+              <option value="glass-garden" data-page="book-glass-garden.html">The Glass Garden</option>
+              
+              <option value="quiet-forest" data-page="book-quiet-forest.html" selected>Hours in a Quiet Forest</option>
+              
+              <option value="night-train" data-page="book-night-train.html">The Last Night Train</option>
+              
+              <option value="street-lamps" data-page="book-street-lamps.html">A City of Street Lamps</option>
+              
+              <option value="silver-case" data-page="book-silver-case.html">The Silver Case</option>
+              
+              <option value="weather-room" data-page="book-weather-room.html">The Weather Room</option>
+              
+              <option value="signal-fire" data-page="book-signal-fire.html">Signal Fires at Dawn</option>
+              
+            </select>
+            <button type="submit">Find related</button>
+          </div>
+        </form>
+        
+          <h3>Readers of Hours in a Quiet Forest also liked</h3>
+          
+            <ol class="suggestions">
+              
+              <li><a href="book-glass-garden.html">The Glass Garden</a>
+                <span>4 shared fictional readers</span></li>
+              
+              <li><a href="book-weather-room.html">The Weather Room</a>
+                <span>5 shared fictional readers</span></li>
+              
+              <li><a href="book-low-tide.html">Maps at Low Tide</a>
+                <span>4 shared fictional readers</span></li>
+              
+            </ol>
+          
+        
+        <details><summary>How ranking works</summary>
+          <p>The calculation compares two titles over readers who rated both. It centers ratings on each reader’s average and discounts similarities based on few shared ratings.</p>
+        </details>
+      </section>
+      <section aria-labelledby="rank">
+        <h2 id="rank">Highest sample ratings</h2>
+        <ol class="rank">
+          
+          <li><div><a href="book-quiet-forest.html">Hours in a Quiet Forest</a><span>Woodland ecology</span></div>
+            <span class="rating">4.17 · 6 ratings</span></li>
+          
+          <li><div><a href="book-silver-case.html">The Silver Case</a><span>Archival mystery</span></div>
+            <span class="rating">4.17 · 6 ratings</span></li>
+          
+          <li><div><a href="book-weather-room.html">The Weather Room</a><span>Everyday meteorology</span></div>
+            <span class="rating">4.17 · 6 ratings</span></li>
+          
+          <li><div><a href="book-street-lamps.html">A City of Street Lamps</a><span>Urban history</span></div>
+            <span class="rating">4.00 · 6 ratings</span></li>
+          
+          <li><div><a href="book-low-tide.html">Maps at Low Tide</a><span>Coastal field notes</span></div>
+            <span class="rating">4.00 · 6 ratings</span></li>
+          
+          <li><div><a href="book-glass-garden.html">The Glass Garden</a><span>Plant care and observation</span></div>
+            <span class="rating">4.00 · 5 ratings</span></li>
+          
+          <li><div><a href="book-signal-fire.html">Signal Fires at Dawn</a><span>Discrete communication</span></div>
+            <span class="rating">3.71 · 7 ratings</span></li>
+          
+          <li><div><a href="book-night-train.html">The Last Night Train</a><span>Railway mystery</span></div>
+            <span class="rating">3.71 · 7 ratings</span></li>
+          
+        </ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

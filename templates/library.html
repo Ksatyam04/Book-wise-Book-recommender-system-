@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BookWise · Reading index</title>
+  <link rel="stylesheet" href="{{ 'library.css' if static_demo else url_for('static', filename='library.css') }}">
+{% if static_demo %}<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'"><script src="browse.js" defer></script>{% endif %}
+</head>
+<body>
+  <main>
+    <header>
+      <a class="wordmark" href="{{ 'index.html' if static_demo else url_for('index') }}">BookWise</a>
+      <h1>Reading index</h1>
+      {% if static_demo %}<p class="edition">Static demo</p>{% endif %}
+      <p>A recommendation demo with fictional titles and synthetic reader ratings.</p>
+    </header>
+    <div class="layout">
+      <section aria-labelledby="find">
+        <h2 id="find">Find a related book</h2>
+        <form id="book-form" action="{{ 'index.html' if static_demo else url_for('recommend', _method='GET') }}" method="get">
+          <label for="book">Choose a title</label>
+          <div class="field">
+            <select id="book" name="book" required>
+              {% for id, (title, subject) in books.items() %}
+              <option value="{{ id }}"{% if static_demo %} data-page="book-{{ id }}.html"{% endif %}{% if id == selected %} selected{% endif %}>{{ title }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit">Find related</button>
+          </div>
+        </form>
+        {% if selected %}
+          <h3>Readers of {{ books[selected][0] }} also liked</h3>
+          {% if suggestions %}
+            <ol class="suggestions">
+              {% for row in suggestions %}
+              <li><a href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a>
+                <span>{{ row.count }} shared fictional readers</span></li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <p>There are too few positive overlaps for this title in the sample.</p>
+          {% endif %}
+        {% endif %}
+        <details><summary>How ranking works</summary>
+          <p>The calculation compares two titles over readers who rated both. It centers ratings on each reader’s average and discounts similarities based on few shared ratings.</p>
+        </details>
+      </section>
+      <section aria-labelledby="rank">
+        <h2 id="rank">Highest sample ratings</h2>
+        <ol class="rank">
+          {% for row in popular %}
+          <li><div><a href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a><span>{{ row.subject }}</span></div>
+            <span class="rating">{{ '%.2f'|format(row.mean) }} · {{ row.count }} ratings</span></li>
+          {% endfor %}
+        </ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
