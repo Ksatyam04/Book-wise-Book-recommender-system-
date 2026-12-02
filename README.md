@@ -1,15 +1,30 @@
 # BookWise
 
-BookWise demonstrates item-to-item book recommendations in Flask. The index ranks titles by mean sample rating. The recommendation view compares books with shared readers using adjusted cosine similarity and discounts small overlaps.
+BookWise demonstrates item-to-item book recommendations with eight fictional titles and ten synthetic reader profiles. The reading index ranks titles by mean sample rating and lets you keep a reading list as you explore recommendations.
 
-This modernization uses an original eight-title sample and ten synthetic reader profiles. Earlier notebook work remains in Git history. The app uses no old serialized model files or datasets.
+## Try the Pages edition
+
+1. Save **The Weather Room** from **Highest sample ratings**.
+2. Choose **Maps at Low Tide** and select **Find related**. The Weather Room appears in the recommendations and in your reading list.
+3. Reload to see the saved title. Select **Saved** beside The Weather Room to remove it, then reload to confirm the list is empty.
+
+The list is stored in this browser profile for the site's origin. Clearing site data removes it. If the browser blocks storage, BookWise shows a message when you try to save or remove a title.
+
+[Open the BookWise Pages demo](https://ksatyam04.github.io/Book-wise-Book-recommender-system-/)
 
 ## Run locally
 
-Use Python 3.12 in a project virtual environment. Run `python -m pip install -r requirements.lock`, then `python -m flask --app app run --host 127.0.0.1`. Open the loopback URL, choose a title and follow any related title to run another recommendation.
+Use Python 3.12 in a project virtual environment.
 
-Run `python -m unittest discover -s tests` for ranking, route, request-bound, response-header and complete export checks. Run `python export_demo.py` to build the static interactive edition into `docs`. The static edition exposes the same recommendations for the built-in sample. The live Flask HTTP form and a larger dataset are outside the static edition.
+```powershell
+python -m pip install -r requirements.lock
+python -m flask --app app run --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:5000/` to use the local Flask backend. Flask computes recommendations on request from the synthetic fixture. Pages serves precomputed results for the same sample titles.
+
+Run `python -m scripts.project verify` for the ranking, routing and export checks. Run `python export_demo.py` to regenerate `docs/`. The [architecture and verification guide](docs-source-architecture.md) describes the Flask routes, public release checks and how to record the browser journey.
 
 ## Ranking
 
-A reader’s average is subtracted from each of their ratings. Two titles need at least two shared readers. The cosine over shared ratings is multiplied by `overlap / (overlap + 2)`. Nonpositive similarity is excluded and ties are deterministic. No claim about accuracy on actual reading behavior follows from this synthetic demo.
+A reader’s average is subtracted from each of their ratings. Two titles need at least two shared readers. The adjusted cosine over shared ratings is multiplied by `overlap / (overlap + 2)`. BookWise excludes nonpositive scores and breaks ties deterministically. The displayed reader counts and rankings describe the synthetic sample.
