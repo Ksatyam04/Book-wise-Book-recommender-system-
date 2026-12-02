@@ -6,6 +6,7 @@
   <title>BookWise · Reading index</title>
   <link rel="stylesheet" href="{{ 'library.css' if static_demo else url_for('static', filename='library.css') }}">
 {% if static_demo %}<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'"><script src="browse.js" defer></script>{% endif %}
+  <script src="{{ 'shortlist.js' if static_demo else url_for('static', filename='shortlist.js') }}" defer></script>
 </head>
 <body>
   <main>
@@ -50,10 +51,17 @@
         <h2 id="rank">Highest sample ratings</h2>
         <ol class="rank">
           {% for row in popular %}
-          <li><div><a href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a><span>{{ row.subject }}</span></div>
+          <li><div><a data-title="{{ row.id }}" href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a><span>{{ row.subject }}</span></div>
+            <button type="button" class="shortlist-toggle" data-book="{{ row.id }}" aria-label="Save {{ row.title }} to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">{{ '%.2f'|format(row.mean) }} · {{ row.count }} ratings</span></li>
           {% endfor %}
         </ol>
+        <section id="shortlist" aria-labelledby="reading-list" hidden>
+          <h2 id="reading-list">Reading list</h2>
+          <p id="shortlist-empty">Save a title to find it again in this browser.</p>
+          <ul id="saved-titles"></ul>
+          <p id="shortlist-status" role="status"></p>
+        </section>
       </section>
     </div>
   </main>

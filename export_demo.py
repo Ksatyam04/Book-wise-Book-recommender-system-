@@ -19,7 +19,8 @@ def export(folder):
             (folder / filename).write_text(page, encoding="utf-8", newline="\n")
     assets = Path(__file__).resolve().parent / "static"
     copyfile(assets / "library.css", folder / "library.css")
-    copyfile(assets / "browse.js", folder / "browse.js")
+    for script in ("browse.js", "shortlist.js"):
+        copyfile(assets / script, folder / script)
 
 
 if __name__ == "__main__":

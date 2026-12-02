@@ -6,6 +6,7 @@
   <title>BookWise · Reading index</title>
   <link rel="stylesheet" href="library.css">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'"><script src="browse.js" defer></script>
+  <script src="shortlist.js" defer></script>
 </head>
 <body>
   <main>
@@ -52,31 +53,45 @@
         <h2 id="rank">Highest sample ratings</h2>
         <ol class="rank">
           
-          <li><div><a href="book-quiet-forest.html">Hours in a Quiet Forest</a><span>Woodland ecology</span></div>
+          <li><div><a data-title="quiet-forest" href="book-quiet-forest.html">Hours in a Quiet Forest</a><span>Woodland ecology</span></div>
+            <button type="button" class="shortlist-toggle" data-book="quiet-forest" aria-label="Save Hours in a Quiet Forest to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">4.17 · 6 ratings</span></li>
           
-          <li><div><a href="book-silver-case.html">The Silver Case</a><span>Archival mystery</span></div>
+          <li><div><a data-title="silver-case" href="book-silver-case.html">The Silver Case</a><span>Archival mystery</span></div>
+            <button type="button" class="shortlist-toggle" data-book="silver-case" aria-label="Save The Silver Case to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">4.17 · 6 ratings</span></li>
           
-          <li><div><a href="book-weather-room.html">The Weather Room</a><span>Everyday meteorology</span></div>
+          <li><div><a data-title="weather-room" href="book-weather-room.html">The Weather Room</a><span>Everyday meteorology</span></div>
+            <button type="button" class="shortlist-toggle" data-book="weather-room" aria-label="Save The Weather Room to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">4.17 · 6 ratings</span></li>
           
-          <li><div><a href="book-street-lamps.html">A City of Street Lamps</a><span>Urban history</span></div>
+          <li><div><a data-title="street-lamps" href="book-street-lamps.html">A City of Street Lamps</a><span>Urban history</span></div>
+            <button type="button" class="shortlist-toggle" data-book="street-lamps" aria-label="Save A City of Street Lamps to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">4.00 · 6 ratings</span></li>
           
-          <li><div><a href="book-low-tide.html">Maps at Low Tide</a><span>Coastal field notes</span></div>
+          <li><div><a data-title="low-tide" href="book-low-tide.html">Maps at Low Tide</a><span>Coastal field notes</span></div>
+            <button type="button" class="shortlist-toggle" data-book="low-tide" aria-label="Save Maps at Low Tide to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">4.00 · 6 ratings</span></li>
           
-          <li><div><a href="book-glass-garden.html">The Glass Garden</a><span>Plant care and observation</span></div>
+          <li><div><a data-title="glass-garden" href="book-glass-garden.html">The Glass Garden</a><span>Plant care and observation</span></div>
+            <button type="button" class="shortlist-toggle" data-book="glass-garden" aria-label="Save The Glass Garden to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">4.00 · 5 ratings</span></li>
           
-          <li><div><a href="book-signal-fire.html">Signal Fires at Dawn</a><span>Discrete communication</span></div>
+          <li><div><a data-title="signal-fire" href="book-signal-fire.html">Signal Fires at Dawn</a><span>Discrete communication</span></div>
+            <button type="button" class="shortlist-toggle" data-book="signal-fire" aria-label="Save Signal Fires at Dawn to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">3.71 · 7 ratings</span></li>
           
-          <li><div><a href="book-night-train.html">The Last Night Train</a><span>Railway mystery</span></div>
+          <li><div><a data-title="night-train" href="book-night-train.html">The Last Night Train</a><span>Railway mystery</span></div>
+            <button type="button" class="shortlist-toggle" data-book="night-train" aria-label="Save The Last Night Train to reading list" aria-pressed="false" hidden>Save</button>
             <span class="rating">3.71 · 7 ratings</span></li>
           
         </ol>
+        <section id="shortlist" aria-labelledby="reading-list" hidden>
+          <h2 id="reading-list">Reading list</h2>
+          <p id="shortlist-empty">Save a title to find it again in this browser.</p>
+          <ul id="saved-titles"></ul>
+          <p id="shortlist-status" role="status"></p>
+        </section>
       </section>
     </div>
   </main>

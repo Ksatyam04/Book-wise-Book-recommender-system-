@@ -26,5 +26,10 @@ ol { padding-left:1.45rem; }
 .suggestions span { display:block; }
 details { margin:1.2rem 0; padding-top:.75rem; border-top:1px solid #b6a18b; }
 summary { cursor:pointer; }
+.shortlist-toggle { float:right; min-height:2.15rem; padding:.1rem .55rem; margin-left:.35rem; }
+.shortlist-toggle[aria-pressed="true"] { color:#5c3726; background:#fffbef; }
+#shortlist { margin-top:1.6rem; }
+#shortlist li { margin-block:.3rem; }
+#shortlist-status:empty { margin:0; }
 @media(max-width:720px) { header{margin-top:1rem} .layout{grid-template-columns:1fr;gap:1.5rem} }
 
