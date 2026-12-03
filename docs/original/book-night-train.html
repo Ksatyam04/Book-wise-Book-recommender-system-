@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Get Recommendations | BookWise</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c5530;
+            --secondary-color: #73a580;
+            --accent-color: #f8c471;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+        }
+        
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background-color: #f5f5f5;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Merriweather', serif;
+            font-weight: 700;
+        }
+        
+        .navbar {
+            background-color: var(--primary-color);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-family: 'Merriweather', serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--light-color) !important;
+        }
+        
+        .nav-link {
+            color: var(--light-color) !important;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+        
+        .nav-link:hover {
+            color: var(--accent-color) !important;
+        }
+        
+        .section-title {
+            color: var(--primary-color);
+            margin-bottom: 40px;
+            position: relative;
+            padding-bottom: 15px;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 80px;
+            height: 3px;
+            background-color: var(--accent-color);
+        }
+        
+        .recommendation-form {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 50px;
+        }
+        
+        .form-control {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            margin-bottom: 20px;
+        }
+        
+        .form-control:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.2rem rgba(115, 165, 128, 0.25);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        
+        .btn-primary:hover {
+            background-color: #1e3a22;
+            border-color: #1e3a22;
+            transform: translateY(-2px);
+        }
+        
+        .book-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            height: 100%;
+            margin-bottom: 30px;
+        }
+        
+        .book-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+        
+        .book-image {
+            height: 280px;
+            object-fit: cover;
+            width: 100%;
+        }
+        
+        .book-info {
+            padding: 20px;
+        }
+        
+        .book-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: var(--primary-color);
+            line-height: 1.3;
+        }
+        
+        .book-author {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #dee2e6;
+        }
+        
+        .footer {
+            background-color: var(--dark-color);
+            color: var(--light-color);
+            padding: 50px 0 20px;
+            margin-top: 80px;
+        }
+        
+        .footer h5 {
+            color: var(--accent-color);
+            margin-bottom: 20px;
+        }
+        
+        .footer-links a {
+            color: #adb5bd;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .footer-links a:hover {
+            color: var(--accent-color);
+        }
+        
+        .copyright {
+            border-top: 1px solid #495057;
+            padding-top: 20px;
+            margin-top: 30px;
+            text-align: center;
+            color: #adb5bd;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .book-image {
+                height: 220px;
+            }
+            
+            .recommendation-form {
+                padding: 20px;
+            }
+        }
+    </style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src https://images.unsplash.com; script-src 'self'; form-action 'self'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<link href="original-support.css" rel="stylesheet">
+<script src="../browse.js" defer></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-book-open me-2"></i>BookWise
+            </a>
+            <div class="navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="recommend.html">Recommend</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="../">Reading index</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h2 class="section-title text-center">Get Personalized Book Recommendations</h2>
+                <div class="recommendation-form">
+                    <p class="text-center mb-4">Choose a fictional title to see the recommendations from this sample.</p>
+                    <form id="book-form" action="recommend.html" method="get">
+                        <div class="input-group mb-4">
+                            <label class="original-label" for="book">Choose a title</label>
+                            <select class="form-control" id="book" name="book" required>
+                            
+                              <option value="low-tide" data-page="book-low-tide.html">Maps at Low Tide</option>
+                            
+                              <option value="glass-garden" data-page="book-glass-garden.html">The Glass Garden</option>
+                            
+                              <option value="quiet-forest" data-page="book-quiet-forest.html">Hours in a Quiet Forest</option>
+                            
+                              <option value="night-train" data-page="book-night-train.html" selected>The Last Night Train</option>
+                            
+                              <option value="street-lamps" data-page="book-street-lamps.html">A City of Street Lamps</option>
+                            
+                              <option value="silver-case" data-page="book-silver-case.html">The Silver Case</option>
+                            
+                              <option value="weather-room" data-page="book-weather-room.html">The Weather Room</option>
+                            
+                              <option value="signal-fire" data-page="book-signal-fire.html">Signal Fires at Dawn</option>
+                            
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Find Recommendations
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="row">
+            <div class="col-12">
+                <h2 class="section-title">Recommended For You</h2>
+            </div>
+            
+            
+                <div class="col-lg-3 col-md-4 col-sm-6">
+                    <div class="book-card">
+                        <div class="book-image sample-cover" aria-hidden="true"><span>A City of Street Lamps</span></div>
+                        <div class="book-info">
+                            <h3 class="book-title">A City of Street Lamps</h3>
+                            <p class="book-author">Urban history</p>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="col-lg-3 col-md-4 col-sm-6">
+                    <div class="book-card">
+                        <div class="book-image sample-cover" aria-hidden="true"><span>The Silver Case</span></div>
+                        <div class="book-info">
+                            <h3 class="book-title">The Silver Case</h3>
+                            <p class="book-author">Archival mystery</p>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="col-lg-3 col-md-4 col-sm-6">
+                    <div class="book-card">
+                        <div class="book-image sample-cover" aria-hidden="true"><span>The Weather Room</span></div>
+                        <div class="book-info">
+                            <h3 class="book-title">The Weather Room</h3>
+                            <p class="book-author">Everyday meteorology</p>
+                        </div>
+                    </div>
+                </div>
+            
+        </div>
+        
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer"><div class="container">
+      <p>Original BookWise interface by Satyam, Ram Naresh and Pritesh. Demo titles and ratings are synthetic.</p>
+      <p><a href="https://github.com/Ksatyam04/Book-wise-Book-recommender-system-/blob/fd8a353927c4fd5793b6b75a9e116ff768f957ae/recommend.html">Original HTML</a></p></div></footer>
+
+    <!-- Bootstrap JS -->
+    
+</body>
+</html>

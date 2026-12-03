@@ -1,0 +1,13 @@
+.original-label { display: block; width: 100%; text-align: left; margin-bottom: .4rem; }
+.sample-cover {
+  display: flex; align-items: end; padding: 1rem; border: 1px solid #b69a6a;
+  background: #253a49; color: #fff8e8; font: 700 1.35rem/1.15 Georgia, serif;
+}
+.book-card .sample-cover span { display: block; width: 100%; border-top: 1px solid #d8b97a; padding-top: .65rem; }
+.row > :nth-child(3n + 1) .sample-cover { background: #483545; }
+.row > :nth-child(3n + 2) .sample-cover { background: #345044; }
+@media (max-width: 991px) {
+  .navbar .container { flex-wrap: wrap; }
+  .navbar-nav { flex-direction: row; flex-wrap: wrap; }
+  .navbar-collapse { flex-basis: auto; }
+}

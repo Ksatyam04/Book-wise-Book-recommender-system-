@@ -16,6 +16,7 @@
         <h1>Reading index</h1>
         <p>{% if static_demo %}<span class="edition">Static demo</span>{% endif %}{{ books|length }} fictional titles with synthetic reader ratings</p>
       </div>
+      {% if static_demo %}<p><a href="original/">Open the original BookWise design</a></p>{% endif %}
     </header>
     <div class="layout">
       <section aria-labelledby="find">

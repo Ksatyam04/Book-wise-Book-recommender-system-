@@ -12,8 +12,9 @@ with tempfile.TemporaryDirectory() as folder:
     export(folder)
     actual = Path(folder)
     expected = root / "docs"
-    if {path.name for path in actual.iterdir()} != {path.name for path in expected.iterdir()}:
+    paths = {path.relative_to(actual) for path in actual.rglob("*") if path.is_file()}
+    if paths != {path.relative_to(expected) for path in expected.rglob("*") if path.is_file()}:
         raise SystemExit("Static export paths differ.")
-    for path in actual.iterdir():
-        if path.read_bytes() != (expected / path.name).read_bytes():
+    for path in paths:
+        if (actual / path).read_bytes() != (expected / path).read_bytes():
             raise SystemExit("Static export content differs.")
