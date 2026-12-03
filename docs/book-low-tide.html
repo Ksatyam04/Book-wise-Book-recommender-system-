@@ -10,40 +10,50 @@
 </head>
 <body>
   <main>
-    <header>
+    <header class="library-heading">
       <a class="wordmark" href="index.html">BookWise</a>
-      <h1>Reading index</h1>
-      <p class="edition">Static demo</p>
-      <p>A recommendation demo with fictional titles and synthetic reader ratings.</p>
+      <div class="heading-row">
+        <h1>Reading index</h1>
+        <p><span class="edition">Static demo</span>8 fictional titles with synthetic reader ratings</p>
+      </div>
     </header>
     <div class="layout">
       <section aria-labelledby="find">
-        <h2 id="find">Find a related book</h2>
-        <form id="book-form" action="index.html" method="get">
-          <label for="book">Choose a title</label>
-          <div class="field">
-            <select id="book" name="book" required>
-              
-              <option value="low-tide" data-page="book-low-tide.html" selected>Maps at Low Tide</option>
-              
-              <option value="glass-garden" data-page="book-glass-garden.html">The Glass Garden</option>
-              
-              <option value="quiet-forest" data-page="book-quiet-forest.html">Hours in a Quiet Forest</option>
-              
-              <option value="night-train" data-page="book-night-train.html">The Last Night Train</option>
-              
-              <option value="street-lamps" data-page="book-street-lamps.html">A City of Street Lamps</option>
-              
-              <option value="silver-case" data-page="book-silver-case.html">The Silver Case</option>
-              
-              <option value="weather-room" data-page="book-weather-room.html">The Weather Room</option>
-              
-              <option value="signal-fire" data-page="book-signal-fire.html">Signal Fires at Dawn</option>
-              
-            </select>
-            <button type="submit">Find related</button>
+        
+        <div class="recommendation">
+          <div class="feature">
+            <div class="book-jacket jacket-low-tide" aria-hidden="true"><span>Maps at Low Tide</span></div>
+            <div>
+              <h2 id="find">Find a related book</h2>
+              <p>Coastal field notes</p>
+            </div>
           </div>
-        </form>
+          <form id="book-form" action="index.html" method="get">
+            <label for="book">Choose a title</label>
+            <div class="field">
+              <select id="book" name="book" required>
+                
+                <option value="low-tide" data-page="book-low-tide.html" selected>Maps at Low Tide</option>
+                
+                <option value="glass-garden" data-page="book-glass-garden.html">The Glass Garden</option>
+                
+                <option value="quiet-forest" data-page="book-quiet-forest.html">Hours in a Quiet Forest</option>
+                
+                <option value="night-train" data-page="book-night-train.html">The Last Night Train</option>
+                
+                <option value="street-lamps" data-page="book-street-lamps.html">A City of Street Lamps</option>
+                
+                <option value="silver-case" data-page="book-silver-case.html">The Silver Case</option>
+                
+                <option value="weather-room" data-page="book-weather-room.html">The Weather Room</option>
+                
+                <option value="signal-fire" data-page="book-signal-fire.html">Signal Fires at Dawn</option>
+                
+              </select>
+              <button type="submit">Find related</button>
+            </div>
+          </form>
+        </div>
         
           <h3>Readers of Maps at Low Tide also liked</h3>
           
@@ -72,37 +82,61 @@
         <h2 id="rank">Highest sample ratings</h2>
         <ol class="rank">
           
-          <li><div><a data-title="quiet-forest" href="book-quiet-forest.html">Hours in a Quiet Forest</a><span>Woodland ecology</span></div>
+          <li>
+            <span class="book-spine jacket-quiet-forest" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="quiet-forest" href="book-quiet-forest.html">Hours in a Quiet Forest</a><span>Woodland ecology</span></div>
+            <span class="rating"><strong>4.17</strong> <span>6 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="quiet-forest" aria-label="Save Hours in a Quiet Forest to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">4.17 · 6 ratings</span></li>
+          </li>
           
-          <li><div><a data-title="silver-case" href="book-silver-case.html">The Silver Case</a><span>Archival mystery</span></div>
+          <li>
+            <span class="book-spine jacket-silver-case" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="silver-case" href="book-silver-case.html">The Silver Case</a><span>Archival mystery</span></div>
+            <span class="rating"><strong>4.17</strong> <span>6 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="silver-case" aria-label="Save The Silver Case to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">4.17 · 6 ratings</span></li>
+          </li>
           
-          <li><div><a data-title="weather-room" href="book-weather-room.html">The Weather Room</a><span>Everyday meteorology</span></div>
+          <li>
+            <span class="book-spine jacket-weather-room" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="weather-room" href="book-weather-room.html">The Weather Room</a><span>Everyday meteorology</span></div>
+            <span class="rating"><strong>4.17</strong> <span>6 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="weather-room" aria-label="Save The Weather Room to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">4.17 · 6 ratings</span></li>
+          </li>
           
-          <li><div><a data-title="street-lamps" href="book-street-lamps.html">A City of Street Lamps</a><span>Urban history</span></div>
+          <li>
+            <span class="book-spine jacket-street-lamps" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="street-lamps" href="book-street-lamps.html">A City of Street Lamps</a><span>Urban history</span></div>
+            <span class="rating"><strong>4.00</strong> <span>6 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="street-lamps" aria-label="Save A City of Street Lamps to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">4.00 · 6 ratings</span></li>
+          </li>
           
-          <li><div><a data-title="low-tide" href="book-low-tide.html">Maps at Low Tide</a><span>Coastal field notes</span></div>
+          <li>
+            <span class="book-spine jacket-low-tide" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="low-tide" href="book-low-tide.html">Maps at Low Tide</a><span>Coastal field notes</span></div>
+            <span class="rating"><strong>4.00</strong> <span>6 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="low-tide" aria-label="Save Maps at Low Tide to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">4.00 · 6 ratings</span></li>
+          </li>
           
-          <li><div><a data-title="glass-garden" href="book-glass-garden.html">The Glass Garden</a><span>Plant care and observation</span></div>
+          <li>
+            <span class="book-spine jacket-glass-garden" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="glass-garden" href="book-glass-garden.html">The Glass Garden</a><span>Plant care and observation</span></div>
+            <span class="rating"><strong>4.00</strong> <span>5 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="glass-garden" aria-label="Save The Glass Garden to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">4.00 · 5 ratings</span></li>
+          </li>
           
-          <li><div><a data-title="signal-fire" href="book-signal-fire.html">Signal Fires at Dawn</a><span>Discrete communication</span></div>
+          <li>
+            <span class="book-spine jacket-signal-fire" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="signal-fire" href="book-signal-fire.html">Signal Fires at Dawn</a><span>Discrete communication</span></div>
+            <span class="rating"><strong>3.71</strong> <span>7 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="signal-fire" aria-label="Save Signal Fires at Dawn to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">3.71 · 7 ratings</span></li>
+          </li>
           
-          <li><div><a data-title="night-train" href="book-night-train.html">The Last Night Train</a><span>Railway mystery</span></div>
+          <li>
+            <span class="book-spine jacket-night-train" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="night-train" href="book-night-train.html">The Last Night Train</a><span>Railway mystery</span></div>
+            <span class="rating"><strong>3.71</strong> <span>7 ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="night-train" aria-label="Save The Last Night Train to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">3.71 · 7 ratings</span></li>
+          </li>
           
         </ol>
         <section id="shortlist" aria-labelledby="reading-list" hidden>

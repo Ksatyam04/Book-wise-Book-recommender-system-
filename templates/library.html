@@ -10,26 +10,36 @@
 </head>
 <body>
   <main>
-    <header>
+    <header class="library-heading">
       <a class="wordmark" href="{{ 'index.html' if static_demo else url_for('index') }}">BookWise</a>
-      <h1>Reading index</h1>
-      {% if static_demo %}<p class="edition">Static demo</p>{% endif %}
-      <p>A recommendation demo with fictional titles and synthetic reader ratings.</p>
+      <div class="heading-row">
+        <h1>Reading index</h1>
+        <p>{% if static_demo %}<span class="edition">Static demo</span>{% endif %}{{ books|length }} fictional titles with synthetic reader ratings</p>
+      </div>
     </header>
     <div class="layout">
       <section aria-labelledby="find">
-        <h2 id="find">Find a related book</h2>
-        <form id="book-form" action="{{ 'index.html' if static_demo else url_for('recommend', _method='GET') }}" method="get">
-          <label for="book">Choose a title</label>
-          <div class="field">
-            <select id="book" name="book" required>
-              {% for id, (title, subject) in books.items() %}
-              <option value="{{ id }}"{% if static_demo %} data-page="book-{{ id }}.html"{% endif %}{% if id == selected %} selected{% endif %}>{{ title }}</option>
-              {% endfor %}
-            </select>
-            <button type="submit">Find related</button>
+        {% set featured = selected or books|first %}
+        <div class="recommendation">
+          <div class="feature">
+            <div class="book-jacket jacket-{{ featured }}" aria-hidden="true"><span>{{ books[featured][0] }}</span></div>
+            <div>
+              <h2 id="find">Find a related book</h2>
+              <p>{{ books[featured][1] }}</p>
+            </div>
           </div>
-        </form>
+          <form id="book-form" action="{{ 'index.html' if static_demo else url_for('recommend', _method='GET') }}" method="get">
+            <label for="book">Choose a title</label>
+            <div class="field">
+              <select id="book" name="book" required>
+                {% for id, (title, subject) in books.items() %}
+                <option value="{{ id }}"{% if static_demo %} data-page="book-{{ id }}.html"{% endif %}{% if id == selected %} selected{% endif %}>{{ title }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit">Find related</button>
+            </div>
+          </form>
+        </div>
         {% if selected %}
           <h3>Readers of {{ books[selected][0] }} also liked</h3>
           {% if suggestions %}
@@ -51,9 +61,12 @@
         <h2 id="rank">Highest sample ratings</h2>
         <ol class="rank">
           {% for row in popular %}
-          <li><div><a data-title="{{ row.id }}" href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a><span>{{ row.subject }}</span></div>
+          <li>
+            <span class="book-spine jacket-{{ row.id }}" aria-hidden="true"></span>
+            <div class="book-entry"><a data-title="{{ row.id }}" href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a><span>{{ row.subject }}</span></div>
+            <span class="rating"><strong>{{ '%.2f'|format(row.mean) }}</strong> <span>{{ row.count }} ratings</span></span>
             <button type="button" class="shortlist-toggle" data-book="{{ row.id }}" aria-label="Save {{ row.title }} to reading list" aria-pressed="false" hidden>Save</button>
-            <span class="rating">{{ '%.2f'|format(row.mean) }} · {{ row.count }} ratings</span></li>
+          </li>
           {% endfor %}
         </ol>
         <section id="shortlist" aria-labelledby="reading-list" hidden>
