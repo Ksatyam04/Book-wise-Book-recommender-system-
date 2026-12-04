@@ -12,6 +12,8 @@ The list is stored in this browser profile for the site's origin. Clearing site 
 
 [Open the BookWise Pages demo](https://ksatyam04.github.io/Book-wise-Book-recommender-system-/)
 
+On 4 December 2026, this journey passed in Microsoft Edge at desktop, tablet and mobile sizes. The [release verification notes](docs-source-architecture.md#verify-and-record-the-release) identify the exact Pages deployment and explain how to reproduce the browser recording locally.
+
 ## Run locally
 
 Use Python 3.12 in a project virtual environment.

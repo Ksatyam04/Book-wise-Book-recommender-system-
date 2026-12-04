@@ -23,13 +23,14 @@ const emptyMessage = 'Save a title to find it again in this browser.';
 const record = process.argv.includes('--record');
 const startedAt = new Date().toISOString();
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const digest = async file => sha256(await readFile(join(output, file)));
 const source = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 const output = join(root, 'test-results', `bookwise-b02-${source.slice(0, 12)}-${startedAt.replace(/[:.]/g, '')}`);
 await mkdir(join(root, 'test-results'), { recursive: true });
 await mkdir(output);
 
 const receipt = {
-  schemaVersion: 2, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
+  schemaVersion: 3, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
   verifierSha256: sha256(await readFile(fileURLToPath(import.meta.url))),
   environment: { os: `${platform()} ${release()}`, node: process.version, playwright: load('playwright-core/package.json').version,
     browserChannel: 'msedge', dpr: 1, reducedMotion: 'no-preference' },
@@ -98,7 +99,7 @@ async function originalJourney(page, { screen, mark = async () => {} } = {}) {
   assert.equal(await page.locator('.book-card').count(), 8);
   await checkLayout(page);
   if (screen) await page.screenshot({ path: join(output, `${screen}-original-index.png`), fullPage: true });
-  await mark('Opened the authored BookWise design with the synthetic sample library', 4500);
+  await mark('Opened the authored BookWise design with the synthetic sample library', 4500, 'BookWise Pages uses synthetic ratings', 8);
 
   const [form] = await Promise.all([
     page.waitForNavigation(),
@@ -116,7 +117,8 @@ async function originalJourney(page, { screen, mark = async () => {} } = {}) {
   assert.equal(await page.locator('.book-card h3').first().innerText(), title);
   await checkLayout(page);
   if (screen) await page.screenshot({ path: join(output, `${screen}-original-result.png`), fullPage: true });
-  await mark('The authored recommendation screen returned The Weather Room for Maps at Low Tide', 4500);
+  await mark('The authored recommendation screen returned The Weather Room for Maps at Low Tide', 4500,
+    'Maps at Low Tide → The Weather Room', 14);
 
   const [index] = await Promise.all([page.waitForNavigation(), page.getByRole('link', { name: 'Reading index' }).click()]);
   await checkDocument(index, 'index.html');
@@ -139,7 +141,7 @@ async function journey(page, base, { screen, entry, touch, mark = async () => {}
   await shelf.getByText(emptyMessage).waitFor();
   await checkLayout(page);
   if (screen) await page.screenshot({ path: join(output, `${screen}-index.png`), fullPage: true });
-  await mark('Opened the reading index with an empty browser-local reading list', 4000);
+  await mark('Opened the reading index with an empty browser-local reading list', 4000, 'The reading list starts empty');
 
   for (let tab = 0; tab < 30; tab++) {
     await page.keyboard.press('Tab');
@@ -163,12 +165,13 @@ async function journey(page, base, { screen, entry, touch, mark = async () => {}
   assert.equal(await firstResult.getByRole('link').innerText(), title);
   await firstResult.getByText('4 shared fictional readers', { exact: true }).waitFor();
   await savedTitle.waitFor();
-  await mark('Maps at Low Tide recommends The Weather Room with four shared fictional readers', 5000);
+  await mark('Maps at Low Tide recommends The Weather Room with four shared fictional readers', 5000,
+    'Four shared fictional readers');
 
   await checkDocument(await page.reload(), published ? 'book-low-tide.html' : undefined);
   await savedTitle.waitFor();
   assert.equal(await save.getAttribute('aria-pressed'), 'true');
-  await mark('Reloaded recommendations and confirmed the title is still saved', 5000);
+  await mark('Reloaded recommendations and confirmed the title is still saved', 5000, 'Reloaded. The title stays saved');
   if (screen) {
     await checkLayout(page);
     await page.evaluate(axe);
@@ -180,12 +183,12 @@ async function journey(page, base, { screen, entry, touch, mark = async () => {}
   else await save.click();
   await shelf.getByText('Removed from reading list.').waitFor();
   await savedTitle.waitFor({ state: 'detached' });
-  await mark(touch ? 'Removed the title with a tap' : 'Removed the title with a pointer click', 5000);
+  await mark(touch ? 'Removed the title with a tap' : 'Removed the title with a pointer click', 5000, 'Selected Saved to remove the title');
   await checkDocument(await page.reload(), published ? 'book-low-tide.html' : undefined);
   await shelf.getByText(emptyMessage).waitFor();
   assert.equal(await savedTitle.count(), 0);
   assert.equal(await save.getAttribute('aria-pressed'), 'false');
-  await mark('Reloaded and confirmed the browser-local reading list stayed empty', 5000);
+  await mark('Reloaded and confirmed the browser-local reading list stayed empty', 5000, 'Reloaded. The list stays empty');
   assert.deepEqual(errors, []);
   return resultUrl;
 }
@@ -259,19 +262,37 @@ async function verifyFlask(browser) {
   }
 }
 
+function webvttTime(milliseconds) {
+  return new Date(Math.round(milliseconds)).toISOString().slice(11, 23);
+}
+
+function captionTrack(steps, trimMs) {
+  const cues = steps.map(({ caption, line, elapsedMs, holdMs }) => {
+    // Leave space around scene changes and keep captions within the observed hold.
+    const start = Math.max(0, elapsedMs - trimMs + 300);
+    const end = elapsedMs - trimMs + holdMs - 300;
+    return `${webvttTime(start)} --> ${webvttTime(end)} line:${line}%\n${caption}`;
+  });
+  return `WEBVTT\n\n${cues.join('\n\n')}\n`;
+}
+
 async function recordJourney(browser) {
+  const version = 4;
   const raw = 'bookwise-reading-list-raw.webm';
-  const edited = 'bookwise-reading-list-preview-v1.webm';
+  const edited = `bookwise-reading-list-preview-v${version}.webm`;
+  const captionFile = `bookwise-reading-list-preview-v${version}.vtt`;
   const context = await browser.newContext({ viewport: recordingViewport,
     recordVideo: { dir: output, size: recordingViewport } });
   const steps = [];
   let video;
   const capturedAt = new Date().toISOString();
+  const captureStart = performance.now();
   try {
     const page = await context.newPage();
     video = page.video();
-    const mark = async (observation, holdMs) => {
-      steps.push({ observation, observedAt: new Date().toISOString(), holdMs });
+    const mark = async (observation, holdMs, caption = observation, line = 19) => {
+      steps.push({ observation, caption: `${caption}.`, line, holdMs,
+        observedAt: new Date().toISOString(), elapsedMs: Math.round(performance.now() - captureStart) });
       await delay(holdMs);
     };
     const entry = await originalJourney(page, { mark });
@@ -283,23 +304,31 @@ async function recordJourney(browser) {
   await video.delete();
   receipt.video = {
     status: 'captured', capturedAt, url: new URL('original/', pages).href, steps, viewport: recordingViewport,
+    version, visibility: 'private', deploymentId: receipt.release.deploymentId,
     releaseRevision: receipt.release.revision, exportSha256: receipt.release.exportSha256,
-    raw: { file: raw, sha256: sha256(await readFile(join(output, raw))) },
+    fixtureSha256: sha256(await readFile(join(root, 'app.py'))),
+    raw: { file: raw, sha256: await digest(raw) },
   };
 
   const ffmpeg = process.env.BOOKWISE_FFMPEG || 'ffmpeg';
-  const sourceStartSeconds = 0.25;
+  // Keep a short lead-in once the opening screen has loaded.
+  const sourceStartSeconds = Math.max(250, steps[0].elapsedMs - 750) / 1000;
   const args = ['-nostdin', '-v', 'error', '-n', '-i', raw, '-ss', String(sourceStartSeconds),
-    '-an', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '7', '-row-mt', '1',
+    '-an', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1',
     '-crf', '32', '-b:v', '0', '-r', '30', '-threads', '4', edited];
-  execFileSync(ffmpeg, args, { cwd: output, windowsHide: true, timeout: 120_000 });
+  console.log('Encoding the private BookWise walkthrough');
+  execFileSync(ffmpeg, args, { cwd: output, windowsHide: true, timeout: 300_000 });
   receipt.video.status = 'encoded';
   receipt.video.edit = {
-    file: edited, sha256: sha256(await readFile(join(output, edited))), sourceStartSeconds,
+    file: edited, sha256: await digest(edited), sourceStartSeconds, playbackSpeed: 1, fps: 30, hasAudio: false,
     tool: execFileSync(ffmpeg, ['-version'], { encoding: 'utf8' }).split(/\r?\n/, 1)[0], args,
   };
 
-  const player = await browser.newPage();
+  const captions = captionTrack(steps, sourceStartSeconds * 1000);
+  await writeFile(join(output, captionFile), captions);
+  receipt.video.captions = { file: captionFile, sha256: await digest(captionFile), language: 'en', cues: steps.length };
+
+  const player = await browser.newPage({ viewport: recordingViewport });
   try {
     await player.goto(pathToFileURL(join(output, edited)).href);
     const media = player.locator('video');
@@ -308,8 +337,44 @@ async function recordJourney(browser) {
       durationSeconds: video.duration }));
     assert.equal(receipt.video.playback.width, recordingViewport.width);
     assert.equal(receipt.video.playback.height, recordingViewport.height);
-    const minimumDuration = steps.reduce((total, step) => total + step.holdMs, 0) / 1000 - sourceStartSeconds;
+    const minimumDuration = steps.reduce((total, step) => total + step.holdMs, 0) / 1000;
     assert.ok(receipt.video.playback.durationSeconds >= minimumDuration - 0.5);
+    await media.evaluate((video, captions) => {
+      video.pause();
+      video.controls = false;
+      const track = document.createElement('track');
+      track.kind = 'captions';
+      track.srclang = 'en';
+      track.src = URL.createObjectURL(new Blob([captions], { type: 'text/vtt' }));
+      video.append(track);
+      track.track.mode = 'showing';
+    }, captions);
+    await player.waitForFunction(() => document.querySelector('track')?.readyState >= 2);
+    const cues = await media.evaluate(video => {
+      const track = video.querySelector('track');
+      if (track.readyState !== 2) throw new Error('Could not load WebVTT captions');
+      URL.revokeObjectURL(track.src);
+      return Array.from(track.track.cues, cue => ({ start: cue.startTime, end: cue.endTime, text: cue.text }));
+    });
+    assert.deepEqual(cues.map(cue => cue.text), steps.map(step => step.caption));
+    assert.ok(cues.every((cue, index) => cue.start < cue.end && cue.end <= receipt.video.playback.durationSeconds &&
+      (index === 0 || cue.start >= cues[index - 1].end)), 'Caption cues overlap or extend past the edit');
+
+    receipt.video.playback.stills = [];
+    for (const [index, cue] of cues.entries()) {
+      const seconds = (cue.start + cue.end) / 2;
+      await media.evaluate((video, seconds) => {
+        video.currentTime = seconds;
+      }, seconds);
+      await player.waitForFunction(text => {
+        const video = document.querySelector('video');
+        return !video.seeking && video.textTracks[0].activeCues?.[0]?.text === text;
+      }, cue.text);
+      const file = `preview-v${version}-step-${index + 1}.png`;
+      await media.screenshot({ path: join(output, file) });
+      receipt.video.playback.stills.push({ file, sha256: await digest(file), seconds, observation: steps[index].observation });
+    }
+    await media.evaluate(video => { video.currentTime = 0; });
     await media.evaluate(video => { video.muted = true; return video.play(); });
     await player.waitForFunction(() => document.querySelector('video')?.ended, undefined,
       { timeout: (receipt.video.playback.durationSeconds + 10) * 1000 });
