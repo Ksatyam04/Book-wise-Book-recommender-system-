@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { platform, release } from 'node:os';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -29,7 +29,7 @@ await mkdir(join(root, 'test-results'), { recursive: true });
 await mkdir(output);
 
 const receipt = {
-  schemaVersion: 1, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
+  schemaVersion: 2, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
   verifierSha256: sha256(await readFile(fileURLToPath(import.meta.url))),
   environment: { os: `${platform()} ${release()}`, node: process.version, playwright: load('playwright-core/package.json').version,
     browserChannel: 'msedge', dpr: 1, reducedMotion: 'no-preference' },
@@ -51,39 +51,85 @@ async function checkPublicRelease() {
   assert.equal(status.environment_url, pages);
 
   const exportPath = join(root, 'docs');
-  const files = (await readdir(exportPath)).filter(file => /^(?:index\.html|book-[a-z-]+\.html|library\.css|browse\.js|shortlist\.js)$/.test(file)).sort();
-  assert.equal(files.length, 12);
-  const githubSource = `https://raw.githubusercontent.com/${repository}/${deployment.sha}/docs/`;
+  const files = (await readdir(exportPath, { recursive: true, withFileTypes: true }))
+    .filter(entry => entry.isFile())
+    .map(entry => relative(exportPath, join(entry.parentPath, entry.name)).split(sep).join('/')).sort();
+  const treeUrl = `https://api.github.com/repos/${repository}/git/trees/${deployment.sha}?recursive=1`;
+  const tree = await (await get(treeUrl)).json();
+  assert.equal(tree.truncated, false, 'GitHub returned an incomplete deployment tree');
+  const committed = new Map(tree.tree.filter(entry => entry.type === 'blob' && entry.path.startsWith('docs/'))
+    .map(entry => [entry.path.slice('docs/'.length), entry.sha]));
+  assert.deepEqual(files, [...committed.keys()].sort(), 'Local and deployed export paths differ');
   const hashes = await Promise.all(files.map(async file => {
-    const [local, served, committed] = await Promise.all([
+    const [local, served] = await Promise.all([
       readFile(join(exportPath, file)),
       get(new URL(file, pages)).then(response => response.arrayBuffer()),
-      get(new URL(file, githubSource)).then(response => response.arrayBuffer()),
     ]);
     assert.ok(local.equals(Buffer.from(served)), `Pages differs from the local export at ${file}`);
-    assert.ok(local.equals(Buffer.from(committed)), `Deployment source differs at ${file}`);
+    const blob = createHash('sha1').update(`blob ${local.length}\0`).update(local).digest('hex');
+    assert.equal(blob, committed.get(file), `Deployment source differs at ${file}`);
     return [file, sha256(local)];
   }));
-  assert.equal(sha256(Buffer.from(await (await get(pages)).arrayBuffer())), new Map(hashes).get('index.html'));
+  for (const entry of ['', 'original/']) {
+    const served = await (await get(new URL(entry, pages))).arrayBuffer();
+    assert.equal(sha256(Buffer.from(served)), new Map(hashes).get(`${entry}index.html`));
+  }
   return { url: pages, deploymentId: deployment.id, revision: deployment.sha, deployedAt: status.created_at,
     files: Object.fromEntries(hashes), exportSha256: sha256(JSON.stringify(hashes)) };
 }
 
-async function journey(page, base, { screen, mark = async () => {} } = {}) {
+async function checkDocument(response, publishedFile) {
+  assert.equal(response.status(), 200);
+  if (publishedFile) {
+    assert.equal(sha256(await response.body()), receipt.release.files[publishedFile],
+      `Browser received a different public version of ${publishedFile}`);
+  }
+}
+
+async function checkLayout(page) {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Page overflows horizontally');
+}
+
+async function originalJourney(page, { screen, mark = async () => {} } = {}) {
+  const original = new URL('original/', pages);
+  await checkDocument(await page.goto(original.href), 'original/index.html');
+  await page.getByRole('heading', { name: 'Discover Your Next Favorite Book' }).waitFor();
+  await page.getByText('Demo titles and ratings are synthetic.', { exact: false }).waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.book-card').count(), 8);
+  await checkLayout(page);
+  if (screen) await page.screenshot({ path: join(output, `${screen}-original-index.png`), fullPage: true });
+  await mark('Opened the authored BookWise design with the synthetic sample library', 4500);
+
+  const [form] = await Promise.all([
+    page.waitForNavigation(),
+    page.getByRole('link', { name: 'Get Recommendations' }).click(),
+  ]);
+  await checkDocument(form, 'original/recommend.html');
+  await page.getByRole('heading', { name: 'No Recommendations Yet' }).waitFor();
+  await page.getByLabel('Choose a title').selectOption('low-tide');
+  const [result] = await Promise.all([
+    page.waitForNavigation(),
+    page.getByRole('button', { name: 'Find Recommendations' }).click(),
+  ]);
+  await checkDocument(result, 'original/book-low-tide.html');
+  await page.getByRole('heading', { name: title }).waitFor();
+  assert.equal(await page.locator('.book-card h3').first().innerText(), title);
+  await checkLayout(page);
+  if (screen) await page.screenshot({ path: join(output, `${screen}-original-result.png`), fullPage: true });
+  await mark('The authored recommendation screen returned The Weather Room for Maps at Low Tide', 4500);
+
+  const [index] = await Promise.all([page.waitForNavigation(), page.getByRole('link', { name: 'Reading index' }).click()]);
+  await checkDocument(index, 'index.html');
+  return index;
+}
+
+async function journey(page, base, { screen, entry, touch, mark = async () => {} } = {}) {
   const published = base === pages;
   const resultUrl = new URL(published ? 'book-low-tide.html' : 'recommend?book=low-tide', base).href;
   const errors = [];
   page.on('pageerror', error => errors.push(error.name));
 
-  async function checkDocument(response, file) {
-    assert.equal(response.status(), 200);
-    if (published) {
-      assert.equal(sha256(await response.body()), receipt.release.files[file],
-        `Browser received a different public version of ${file}`);
-    }
-  }
-
-  await checkDocument(await page.goto(base), 'index.html');
+  await checkDocument(entry ?? await page.goto(base), published ? 'index.html' : undefined);
   assert.equal(page.url(), base);
   await page.getByRole('heading', { name: 'Reading index' }).waitFor();
   if (published) await page.getByText('Static demo', { exact: true }).waitFor();
@@ -91,8 +137,9 @@ async function journey(page, base, { screen, mark = async () => {} } = {}) {
   const shelf = page.getByRole('region', { name: 'Reading list' });
   const savedTitle = shelf.getByRole('link', { name: title });
   await shelf.getByText(emptyMessage).waitFor();
+  await checkLayout(page);
   if (screen) await page.screenshot({ path: join(output, `${screen}-index.png`), fullPage: true });
-  await mark('BookWise Pages demo with fictional titles and synthetic ratings', 5000);
+  await mark('Opened the reading index with an empty browser-local reading list', 4000);
 
   for (let tab = 0; tab < 30; tab++) {
     await page.keyboard.press('Tab');
@@ -103,55 +150,84 @@ async function journey(page, base, { screen, mark = async () => {} } = {}) {
   await savedTitle.waitFor();
   assert.equal(await save.getAttribute('aria-pressed'), 'true');
   await shelf.getByText('Saved to reading list.').waitFor();
-  await mark(`Saved ${title} with Space`, 6000);
+  await mark(`Saved ${title} with Space`, 5000);
 
   await page.getByLabel('Choose a title').selectOption('low-tide');
   const [recommendation] = await Promise.all([
     page.waitForResponse(response => response.url() === resultUrl && response.request().isNavigationRequest()),
     page.getByRole('button', { name: 'Find related' }).click(),
   ]);
-  await checkDocument(recommendation, 'book-low-tide.html');
+  await checkDocument(recommendation, published ? 'book-low-tide.html' : undefined);
   await page.getByRole('heading', { name: 'Readers of Maps at Low Tide also liked', exact: true }).waitFor();
   const firstResult = page.locator('.suggestions li').first();
   assert.equal(await firstResult.getByRole('link').innerText(), title);
   await firstResult.getByText('4 shared fictional readers', { exact: true }).waitFor();
   await savedTitle.waitFor();
-  await mark('Maps at Low Tide recommends The Weather Room with four shared fictional readers', 6000);
+  await mark('Maps at Low Tide recommends The Weather Room with four shared fictional readers', 5000);
 
-  await checkDocument(await page.reload(), 'book-low-tide.html');
+  await checkDocument(await page.reload(), published ? 'book-low-tide.html' : undefined);
   await savedTitle.waitFor();
   assert.equal(await save.getAttribute('aria-pressed'), 'true');
-  await mark('Reloaded recommendations and confirmed the title is still saved', 6000);
+  await mark('Reloaded recommendations and confirmed the title is still saved', 5000);
   if (screen) {
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await checkLayout(page);
     await page.evaluate(axe);
     assert.deepEqual(await page.evaluate(async () => (await window.axe.run()).violations.map(issue => issue.id)), []);
     await page.screenshot({ path: join(output, `${screen}-saved.png`), fullPage: true });
   }
 
-  await save.click();
+  if (touch) await save.tap();
+  else await save.click();
   await shelf.getByText('Removed from reading list.').waitFor();
   await savedTitle.waitFor({ state: 'detached' });
-  await mark('Removed the title with a pointer click', 6000);
-  await checkDocument(await page.reload(), 'book-low-tide.html');
+  await mark(touch ? 'Removed the title with a tap' : 'Removed the title with a pointer click', 5000);
+  await checkDocument(await page.reload(), published ? 'book-low-tide.html' : undefined);
   await shelf.getByText(emptyMessage).waitFor();
   assert.equal(await savedTitle.count(), 0);
   assert.equal(await save.getAttribute('aria-pressed'), 'false');
-  await mark('Reloaded and confirmed the browser-local reading list stayed empty', 6000);
+  await mark('Reloaded and confirmed the browser-local reading list stayed empty', 5000);
   assert.deepEqual(errors, []);
   return resultUrl;
 }
 
 async function verifyViewports(browser, base, label) {
   for (const [width, height] of viewports) {
-    const context = await browser.newContext({ viewport: { width, height }, isMobile: false, hasTouch: width === 390 });
+    const touch = width === 390;
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
     try {
-      const resultUrl = await journey(await context.newPage(), base, { screen: `${label}-${width}x${height}` });
-      receipt[label].push({ width, height, resultUrl, overflow: false, axeViolations: [], pageErrors: [] });
+      const page = await context.newPage();
+      const screen = `${label}-${width}x${height}`;
+      const entry = label === 'pages' ? await originalJourney(page, { screen }) : undefined;
+      const resultUrl = await journey(page, base, { screen, entry, touch });
+      receipt[label].push({ width, height, resultUrl, removalInput: touch ? 'touch' : 'pointer',
+        originalPreview: label === 'pages' ? 'original/book-low-tide.html' : undefined,
+        overflow: false, axeViolations: [], pageErrors: [] });
       console.log(`${label} ${width}x${height} passed save, recommend, reload, remove and reload`);
     } finally {
       await context.close();
     }
+  }
+}
+
+async function verifyStorageDenied(browser, base, label) {
+  const context = await browser.newContext();
+  try {
+    await context.addInitScript(() => {
+      Storage.prototype.setItem = function () { throw new DOMException('Verification: blocked write', 'SecurityError'); };
+    });
+    const page = await context.newPage();
+    await checkDocument(await page.goto(base), label === 'pages' ? 'index.html' : undefined);
+    const save = page.getByRole('button', { name: `Save ${title} to reading list` });
+    const shelf = page.getByRole('region', { name: 'Reading list' });
+    await save.click();
+    const message = 'This browser did not allow the reading list to be saved.';
+    await shelf.getByRole('status').getByText(message).waitFor();
+    assert.equal(await save.getAttribute('aria-pressed'), 'false');
+    assert.equal(await shelf.getByRole('link', { name: title }).count(), 0);
+    await shelf.getByText(emptyMessage).waitFor();
+    (receipt.storageDenied ??= {})[label] = { message, pressed: false, savedTitles: 0 };
+  } finally {
+    await context.close();
   }
 }
 
@@ -170,6 +246,7 @@ async function verifyFlask(browser) {
     assert.match(port, /^\d+$/);
     const base = `http://127.0.0.1:${port}/`;
     await verifyViewports(browser, base, 'flask');
+    await verifyStorageDenied(browser, base, 'flask');
     const post = await fetch(new URL('recommend_books', base), {
       method: 'POST', body: new URLSearchParams({ book: 'night-train' }), signal: AbortSignal.timeout(5000),
     });
@@ -184,7 +261,7 @@ async function verifyFlask(browser) {
 
 async function recordJourney(browser) {
   const raw = 'bookwise-reading-list-raw.webm';
-  const edited = 'bookwise-reading-list.webm';
+  const edited = 'bookwise-reading-list-preview-v1.webm';
   const context = await browser.newContext({ viewport: recordingViewport,
     recordVideo: { dir: output, size: recordingViewport } });
   const steps = [];
@@ -193,25 +270,28 @@ async function recordJourney(browser) {
   try {
     const page = await context.newPage();
     video = page.video();
-    await journey(page, pages, { mark: async (observation, holdMs) => {
+    const mark = async (observation, holdMs) => {
       steps.push({ observation, observedAt: new Date().toISOString(), holdMs });
       await delay(holdMs);
-    } });
+    };
+    const entry = await originalJourney(page, { mark });
+    await journey(page, pages, { entry, mark });
   } finally {
     await context.close();
   }
   await video.saveAs(join(output, raw));
   await video.delete();
   receipt.video = {
-    status: 'captured', capturedAt, url: pages, steps, viewport: recordingViewport,
+    status: 'captured', capturedAt, url: new URL('original/', pages).href, steps, viewport: recordingViewport,
+    releaseRevision: receipt.release.revision, exportSha256: receipt.release.exportSha256,
     raw: { file: raw, sha256: sha256(await readFile(join(output, raw))) },
   };
 
   const ffmpeg = process.env.BOOKWISE_FFMPEG || 'ffmpeg';
   const sourceStartSeconds = 0.25;
   const args = ['-nostdin', '-v', 'error', '-n', '-i', raw, '-ss', String(sourceStartSeconds),
-    '-an', '-c:v', 'libvpx-vp9', '-deadline', 'good', '-cpu-used', '4',
-    '-crf', '32', '-b:v', '0', '-r', '30', '-threads', '2', edited];
+    '-an', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '7', '-row-mt', '1',
+    '-crf', '32', '-b:v', '0', '-r', '30', '-threads', '4', edited];
   execFileSync(ffmpeg, args, { cwd: output, windowsHide: true, timeout: 120_000 });
   receipt.video.status = 'encoded';
   receipt.video.edit = {
@@ -231,7 +311,8 @@ async function recordJourney(browser) {
     const minimumDuration = steps.reduce((total, step) => total + step.holdMs, 0) / 1000 - sourceStartSeconds;
     assert.ok(receipt.video.playback.durationSeconds >= minimumDuration - 0.5);
     await media.evaluate(video => { video.muted = true; return video.play(); });
-    await player.waitForFunction(() => document.querySelector('video')?.ended, undefined, { timeout: 45_000 });
+    await player.waitForFunction(() => document.querySelector('video')?.ended, undefined,
+      { timeout: (receipt.video.playback.durationSeconds + 10) * 1000 });
     receipt.video.playback.ended = true;
     receipt.video.status = 'playback_verified';
   } finally {
@@ -250,6 +331,7 @@ try {
   receipt.release = await checkPublicRelease();
   stage = 'pages';
   await verifyViewports(browser, pages, 'pages');
+  await verifyStorageDenied(browser, pages, 'pages');
   if (record) {
     stage = 'recording';
     await recordJourney(browser);

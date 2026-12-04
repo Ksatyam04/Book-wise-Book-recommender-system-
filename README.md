@@ -4,9 +4,9 @@ BookWise demonstrates item-to-item book recommendations with eight fictional tit
 
 ## Try the Pages edition
 
-1. Save **The Weather Room** from **Highest sample ratings**.
-2. Choose **Maps at Low Tide** and select **Find related**. The Weather Room appears in the recommendations and in your reading list.
-3. Reload to see the saved title. Select **Saved** beside The Weather Room to remove it, then reload to confirm the list is empty.
+1. Open the [original BookWise design](https://ksatyam04.github.io/Book-wise-Book-recommender-system-/original/) and select **Get Recommendations**. Choose **Maps at Low Tide** to see **The Weather Room** at the top of the sample results.
+2. Follow **Reading index**, then save **The Weather Room** from **Highest sample ratings**. Choose **Maps at Low Tide** and select **Find related**. The recommendation shows four shared fictional readers.
+3. Reload to see the saved title in **Reading list**. Select **Saved** beside The Weather Room to remove it, then reload to confirm the list is empty.
 
 The list is stored in this browser profile for the site's origin. Clearing site data removes it. If the browser blocks storage, BookWise shows a message when you try to save or remove a title.
 
@@ -21,7 +21,7 @@ python -m pip install -r requirements.lock
 python -m flask --app app run --host 127.0.0.1
 ```
 
-Open `http://127.0.0.1:5000/` to use the local Flask backend. Flask computes recommendations on request from the synthetic fixture. Pages serves precomputed results for the same sample titles.
+Open `http://127.0.0.1:5000/` to use the maintained Flask backend and its original recommendation form route, `POST /recommend_books`. Flask computes recommendations on request from the checked-in synthetic fixture without a database. Pages serves precomputed results for the same sample titles. The historical real-book pipeline requires data and serialized inputs that are absent from this checkout.
 
 Run `python -m scripts.project verify` for the ranking, routing and export checks. Run `python export_demo.py` to regenerate `docs/`. The [architecture and verification guide](docs-source-architecture.md) describes the Flask routes, public release checks and how to record the browser journey.
 
