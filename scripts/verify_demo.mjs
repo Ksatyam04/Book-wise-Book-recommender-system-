@@ -16,6 +16,7 @@ const { chromium } = load('playwright-core');
 const axe = await readFile(load.resolve('axe-core/axe.min.js'), 'utf8');
 const pages = 'https://ksatyam04.github.io/Book-wise-Book-recommender-system-/';
 const repository = 'Ksatyam04/Book-wise-Book-recommender-system-';
+const publicAssets = ['original/original-support.css', 'library.css', 'browse.js', 'shortlist.js'];
 const viewports = [[1440, 900], [1920, 1080], [768, 1024], [390, 844]];
 const recordingViewport = { width: 1920, height: 1080 };
 const title = 'The Weather Room';
@@ -24,16 +25,21 @@ const record = process.argv.includes('--record');
 const startedAt = new Date().toISOString();
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const digest = async file => sha256(await readFile(join(output, file)));
-const source = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const git = (...args) => execFileSync('git', args, { cwd: root });
+const source = git('rev-parse', 'HEAD').toString().trim();
+const diff = git('diff', '--binary', '--no-ext-diff', 'HEAD', '--');
 const output = join(root, 'test-results', `bookwise-b02-${source.slice(0, 12)}-${startedAt.replace(/[:.]/g, '')}`);
 await mkdir(join(root, 'test-results'), { recursive: true });
 await mkdir(output);
 
 const receipt = {
-  schemaVersion: 3, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
+  schemaVersion: 4, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
+  branch: git('rev-parse', '--abbrev-ref', 'HEAD').toString().trim(),
+  trackedDiffSha256: diff.length ? sha256(diff) : null,
+  lockfileSha256: sha256(await readFile(join(root, 'requirements.lock'))),
   verifierSha256: sha256(await readFile(fileURLToPath(import.meta.url))),
   environment: { os: `${platform()} ${release()}`, node: process.version, playwright: load('playwright-core/package.json').version,
-    browserChannel: 'msedge', dpr: 1, reducedMotion: 'no-preference' },
+    axe: load('axe-core/package.json').version, browserChannel: 'msedge', headless: true, dpr: 1, reducedMotion: 'no-preference' },
   review: { human: 'pending' }, flask: [], pages: [],
 };
 
@@ -82,9 +88,36 @@ async function checkPublicRelease() {
 async function checkDocument(response, publishedFile) {
   assert.equal(response.status(), 200);
   if (publishedFile) {
+    const path = publishedFile.replace(/(^|\/)index\.html$/, '$1');
+    assert.equal(response.url(), new URL(path, pages).href);
     assert.equal(sha256(await response.body()), receipt.release.files[publishedFile],
       `Browser received a different public version of ${publishedFile}`);
   }
+}
+
+function observePublicAssets(page) {
+  const expected = new Map(publicAssets.map(file => [new URL(file, pages).href, file]));
+  const responses = new Map();
+  page.on('response', response => {
+    const file = expected.get(response.url());
+    if (!file || responses.has(file)) return;
+    // Read the body while this document is active, before subsequent navigations.
+    responses.set(file, response.body().then(body => ({ status: response.status(), sha256: sha256(body) }),
+      error => ({ error })));
+  });
+
+  return async () => {
+    const verified = {};
+    for (const file of publicAssets) {
+      assert.ok(responses.has(file), `Edge did not load ${file}`);
+      const observed = await responses.get(file);
+      assert.ifError(observed.error);
+      assert.equal(observed.status, 200, `Edge received an unexpected status for ${file}`);
+      assert.equal(observed.sha256, receipt.release.files[file], `Edge received a different version of ${file}`);
+      verified[file] = observed.sha256;
+    }
+    return verified;
+  };
 }
 
 async function checkLayout(page) {
@@ -108,6 +141,8 @@ async function originalJourney(page, { screen, mark = async () => {} } = {}) {
   await checkDocument(form, 'original/recommend.html');
   await page.getByRole('heading', { name: 'No Recommendations Yet' }).waitFor();
   await page.getByLabel('Choose a title').selectOption('low-tide');
+  assert.equal(await page.getByLabel('Choose a title').inputValue(), 'low-tide');
+  await mark('Selected Maps at Low Tide in the authored recommendation form', 3000, 'Choose Maps at Low Tide', 14);
   const [result] = await Promise.all([
     page.waitForNavigation(),
     page.getByRole('button', { name: 'Find Recommendations' }).click(),
@@ -200,10 +235,12 @@ async function verifyViewports(browser, base, label) {
     try {
       const page = await context.newPage();
       const screen = `${label}-${width}x${height}`;
+      const checkAssets = label === 'pages' ? observePublicAssets(page) : undefined;
       const entry = label === 'pages' ? await originalJourney(page, { screen }) : undefined;
       const resultUrl = await journey(page, base, { screen, entry, touch });
       receipt[label].push({ width, height, resultUrl, removalInput: touch ? 'touch' : 'pointer',
         originalPreview: label === 'pages' ? 'original/book-low-tide.html' : undefined,
+        browserAssets: await checkAssets?.(),
         overflow: false, axeViolations: [], pageErrors: [] });
       console.log(`${label} ${width}x${height} passed save, recommend, reload, remove and reload`);
     } finally {
@@ -277,7 +314,7 @@ function captionTrack(steps, trimMs) {
 }
 
 async function recordJourney(browser) {
-  const version = 4;
+  const version = 5;
   const raw = 'bookwise-reading-list-raw.webm';
   const edited = `bookwise-reading-list-preview-v${version}.webm`;
   const captionFile = `bookwise-reading-list-preview-v${version}.vtt`;
@@ -285,11 +322,13 @@ async function recordJourney(browser) {
     recordVideo: { dir: output, size: recordingViewport } });
   const steps = [];
   let video;
+  let browserAssets;
   const capturedAt = new Date().toISOString();
   const captureStart = performance.now();
   try {
     const page = await context.newPage();
     video = page.video();
+    const checkAssets = observePublicAssets(page);
     const mark = async (observation, holdMs, caption = observation, line = 19) => {
       steps.push({ observation, caption: `${caption}.`, line, holdMs,
         observedAt: new Date().toISOString(), elapsedMs: Math.round(performance.now() - captureStart) });
@@ -297,6 +336,7 @@ async function recordJourney(browser) {
     };
     const entry = await originalJourney(page, { mark });
     await journey(page, pages, { entry, mark });
+    browserAssets = await checkAssets();
   } finally {
     await context.close();
   }
@@ -304,7 +344,7 @@ async function recordJourney(browser) {
   await video.delete();
   receipt.video = {
     status: 'captured', capturedAt, url: new URL('original/', pages).href, steps, viewport: recordingViewport,
-    version, visibility: 'private', deploymentId: receipt.release.deploymentId,
+    version, visibility: 'private', deploymentId: receipt.release.deploymentId, browserAssets,
     releaseRevision: receipt.release.revision, exportSha256: receipt.release.exportSha256,
     fixtureSha256: sha256(await readFile(join(root, 'app.py'))),
     raw: { file: raw, sha256: await digest(raw) },
