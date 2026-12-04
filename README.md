@@ -12,7 +12,7 @@ The list is stored in this browser profile for the site's origin. Clearing site 
 
 [Open the BookWise Pages demo](https://ksatyam04.github.io/Book-wise-Book-recommender-system-/)
 
-On 4 December 2026 UTC, the save, reload and removal journey passed in Microsoft Edge at four desktop, tablet and mobile viewport sizes. The [release verification notes](docs-source-architecture.md#verify-and-record-the-release) identify the exact Pages deployment and describe the private, versioned recording.
+The save, reload and removal journey passed in Microsoft Edge at four desktop, tablet and mobile viewport sizes in both Pages and local Flask. The release notes identify the verified Pages deployment and describe the private v6 walkthrough. [Release verification notes](docs-source-architecture.md#verify-and-record-the-release)
 
 ## Run locally
 

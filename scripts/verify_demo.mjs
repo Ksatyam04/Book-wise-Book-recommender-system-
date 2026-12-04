@@ -15,7 +15,7 @@ const load = createRequire(process.env.BOOKWISE_NODE_PROJECT
 const { chromium } = load('playwright-core');
 const axe = await readFile(load.resolve('axe-core/axe.min.js'), 'utf8');
 const pages = 'https://ksatyam04.github.io/Book-wise-Book-recommender-system-/';
-const repository = 'Ksatyam04/Book-wise-Book-recommender-system-';
+const repositoryApi = 'https://api.github.com/repos/Ksatyam04/Book-wise-Book-recommender-system-';
 const publicAssets = ['original/original-support.css', 'library.css', 'browse.js', 'shortlist.js'];
 const viewports = [[1440, 900], [1920, 1080], [768, 1024], [390, 844]];
 const recordingViewport = { width: 1920, height: 1080 };
@@ -24,6 +24,7 @@ const emptyMessage = 'Save a title to find it again in this browser.';
 const record = process.argv.includes('--record');
 const startedAt = new Date().toISOString();
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const gitBlob = bytes => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 const digest = async file => sha256(await readFile(join(output, file)));
 const git = (...args) => execFileSync('git', args, { cwd: root });
 const source = git('rev-parse', 'HEAD').toString().trim();
@@ -33,7 +34,7 @@ await mkdir(join(root, 'test-results'), { recursive: true });
 await mkdir(output);
 
 const receipt = {
-  schemaVersion: 4, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
+  schemaVersion: 5, source, startedAt, data: 'Eight fictional titles and ten synthetic reader profiles',
   branch: git('rev-parse', '--abbrev-ref', 'HEAD').toString().trim(),
   trackedDiffSha256: diff.length ? sha256(diff) : null,
   lockfileSha256: sha256(await readFile(join(root, 'requirements.lock'))),
@@ -49,21 +50,28 @@ async function get(url) {
   return response;
 }
 
-async function checkPublicRelease() {
-  const api = `https://api.github.com/repos/${repository}/deployments`;
+async function getPagesDeployment() {
+  const api = `${repositoryApi}/deployments`;
   const [deployment] = await (await get(`${api}?environment=github-pages&per_page=1`)).json();
   assert.match(deployment.sha, /^[a-f0-9]{40}$/);
   const [status] = await (await get(`${api}/${deployment.id}/statuses`)).json();
   assert.equal(status.state, 'success');
   assert.equal(status.environment_url, pages);
+  return { url: pages, deploymentId: deployment.id, revision: deployment.sha, deployedAt: status.created_at };
+}
 
+async function checkPublicRelease() {
+  const deployment = await getPagesDeployment();
   const exportPath = join(root, 'docs');
   const files = (await readdir(exportPath, { recursive: true, withFileTypes: true }))
     .filter(entry => entry.isFile())
     .map(entry => relative(exportPath, join(entry.parentPath, entry.name)).split(sep).join('/')).sort();
-  const treeUrl = `https://api.github.com/repos/${repository}/git/trees/${deployment.sha}?recursive=1`;
+  const treeUrl = `${repositoryApi}/git/trees/${deployment.revision}?recursive=1`;
   const tree = await (await get(treeUrl)).json();
   assert.equal(tree.truncated, false, 'GitHub returned an incomplete deployment tree');
+  const fixture = await readFile(join(root, 'app.py'));
+  const fixtureBlob = tree.tree.find(entry => entry.type === 'blob' && entry.path === 'app.py')?.sha;
+  assert.equal(gitBlob(fixture), fixtureBlob, 'The local fixture source differs from the Pages deployment commit');
   const committed = new Map(tree.tree.filter(entry => entry.type === 'blob' && entry.path.startsWith('docs/'))
     .map(entry => [entry.path.slice('docs/'.length), entry.sha]));
   assert.deepEqual(files, [...committed.keys()].sort(), 'Local and deployed export paths differ');
@@ -73,16 +81,23 @@ async function checkPublicRelease() {
       get(new URL(file, pages)).then(response => response.arrayBuffer()),
     ]);
     assert.ok(local.equals(Buffer.from(served)), `Pages differs from the local export at ${file}`);
-    const blob = createHash('sha1').update(`blob ${local.length}\0`).update(local).digest('hex');
-    assert.equal(blob, committed.get(file), `Deployment source differs at ${file}`);
+    assert.equal(gitBlob(local), committed.get(file), `Deployment source differs at ${file}`);
     return [file, sha256(local)];
   }));
   for (const entry of ['', 'original/']) {
     const served = await (await get(new URL(entry, pages))).arrayBuffer();
     assert.equal(sha256(Buffer.from(served)), new Map(hashes).get(`${entry}index.html`));
   }
-  return { url: pages, deploymentId: deployment.id, revision: deployment.sha, deployedAt: status.created_at,
+  return { ...deployment, fixture: { file: 'app.py', gitBlob: fixtureBlob, sha256: sha256(fixture) },
     files: Object.fromEntries(hashes), exportSha256: sha256(JSON.stringify(hashes)) };
+}
+
+async function confirmPublicRelease() {
+  const current = await getPagesDeployment();
+  for (const [field, value] of Object.entries(current)) {
+    assert.equal(value, receipt.release[field], `Pages deployment changed during verification (${field})`);
+  }
+  receipt.release.recheckedAt = new Date().toISOString();
 }
 
 async function checkDocument(response, publishedFile) {
@@ -163,8 +178,6 @@ async function originalJourney(page, { screen, mark = async () => {} } = {}) {
 async function journey(page, base, { screen, entry, touch, mark = async () => {} } = {}) {
   const published = base === pages;
   const resultUrl = new URL(published ? 'book-low-tide.html' : 'recommend?book=low-tide', base).href;
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.name));
 
   await checkDocument(entry ?? await page.goto(base), published ? 'index.html' : undefined);
   assert.equal(page.url(), base);
@@ -224,7 +237,6 @@ async function journey(page, base, { screen, entry, touch, mark = async () => {}
   assert.equal(await savedTitle.count(), 0);
   assert.equal(await save.getAttribute('aria-pressed'), 'false');
   await mark('Reloaded and confirmed the browser-local reading list stayed empty', 5000, 'Reloaded. The list stays empty');
-  assert.deepEqual(errors, []);
   return resultUrl;
 }
 
@@ -234,14 +246,17 @@ async function verifyViewports(browser, base, label) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
     try {
       const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', error => pageErrors.push(error.name));
       const screen = `${label}-${width}x${height}`;
       const checkAssets = label === 'pages' ? observePublicAssets(page) : undefined;
       const entry = label === 'pages' ? await originalJourney(page, { screen }) : undefined;
       const resultUrl = await journey(page, base, { screen, entry, touch });
+      const browserAssets = await checkAssets?.();
+      assert.deepEqual(pageErrors, []);
       receipt[label].push({ width, height, resultUrl, removalInput: touch ? 'touch' : 'pointer',
         originalPreview: label === 'pages' ? 'original/book-low-tide.html' : undefined,
-        browserAssets: await checkAssets?.(),
-        overflow: false, axeViolations: [], pageErrors: [] });
+        browserAssets, overflow: false, axeViolations: [], pageErrors });
       console.log(`${label} ${width}x${height} passed save, recommend, reload, remove and reload`);
     } finally {
       await context.close();
@@ -314,13 +329,14 @@ function captionTrack(steps, trimMs) {
 }
 
 async function recordJourney(browser) {
-  const version = 5;
+  const version = 6;
   const raw = 'bookwise-reading-list-raw.webm';
   const edited = `bookwise-reading-list-preview-v${version}.webm`;
   const captionFile = `bookwise-reading-list-preview-v${version}.vtt`;
   const context = await browser.newContext({ viewport: recordingViewport,
     recordVideo: { dir: output, size: recordingViewport } });
   const steps = [];
+  const pageErrors = [];
   let video;
   let browserAssets;
   const capturedAt = new Date().toISOString();
@@ -328,6 +344,7 @@ async function recordJourney(browser) {
   try {
     const page = await context.newPage();
     video = page.video();
+    page.on('pageerror', error => pageErrors.push(error.name));
     const checkAssets = observePublicAssets(page);
     const mark = async (observation, holdMs, caption = observation, line = 19) => {
       steps.push({ observation, caption: `${caption}.`, line, holdMs,
@@ -337,6 +354,7 @@ async function recordJourney(browser) {
     const entry = await originalJourney(page, { mark });
     await journey(page, pages, { entry, mark });
     browserAssets = await checkAssets();
+    assert.deepEqual(pageErrors, []);
   } finally {
     await context.close();
   }
@@ -346,7 +364,7 @@ async function recordJourney(browser) {
     status: 'captured', capturedAt, url: new URL('original/', pages).href, steps, viewport: recordingViewport,
     version, visibility: 'private', deploymentId: receipt.release.deploymentId, browserAssets,
     releaseRevision: receipt.release.revision, exportSha256: receipt.release.exportSha256,
-    fixtureSha256: sha256(await readFile(join(root, 'app.py'))),
+    fixtureSha256: receipt.release.fixture.sha256, pageErrors,
     raw: { file: raw, sha256: await digest(raw) },
   };
 
@@ -441,6 +459,8 @@ try {
     stage = 'recording';
     await recordJourney(browser);
   }
+  stage = 'release recheck';
+  await confirmPublicRelease();
   receipt.completedAt = new Date().toISOString();
 } catch (error) {
   receipt.failedStage = stage;
