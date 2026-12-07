@@ -1,6 +1,7 @@
 import unittest
 
-from app import BOOKS, app, popular, related
+from app import BOOKS, RATINGS, app, popular, related
+from catalog import CATALOG, SOURCE_REVISION
 
 
 class RecommendationTests(unittest.TestCase):
@@ -34,6 +35,15 @@ class RecommendationTests(unittest.TestCase):
             self.assertEqual(client.get("/recommend?book=unknown").status_code, 400)
             unknown = client.post("/recommend_books", data={"book": "x" * 4096})
             self.assertEqual(unknown.status_code, 413)
+
+    def test_discovery_metadata_matches_the_rated_fixture(self):
+        self.assertEqual(set(CATALOG), {title_id for reader in RATINGS for title_id in reader})
+        with app.test_client() as client:
+            html = client.get("/").get_data(as_text=True)
+            self.assertIn('data-mode="synthetic"', html)
+            self.assertIn(f'data-source-revision="{SOURCE_REVISION}"', html)
+            for book in CATALOG.values():
+                self.assertIn(f'data-search-title="{book.title}" data-search-author="{book.author}"', html)
 
 
 if __name__ == "__main__":

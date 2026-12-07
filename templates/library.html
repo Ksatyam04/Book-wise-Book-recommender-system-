@@ -1,83 +1,162 @@
+{% macro book_url(id) -%}
+  {{ ('book-' ~ id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=id) }}
+{%- endmacro %}
+{% macro jacket(book) -%}
+  <span class="jacket jacket-{{ book.book_id }}" aria-hidden="true">
+    <span class="jacket-title">{{ book.title }}</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">{{ book.author }}</span>
+  </span>
+{%- endmacro %}
+{% macro reading_list() -%}
+  <section id="shortlist" aria-labelledby="reading-list" hidden>
+    <h2 id="reading-list" tabindex="-1">Reading list</h2>
+    <p id="shortlist-empty">Save a title to find it again in this browser.</p>
+    <ul id="saved-titles"></ul>
+    <p id="shortlist-status" role="status"></p>
+  </section>
+{%- endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>BookWise · Reading index</title>
+  <title>{{ books[selected].title ~ ' · ' if selected else 'Reading index · ' }}BookWise</title>
+{% if static_demo %}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'self'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+{% endif %}
   <link rel="stylesheet" href="{{ 'library.css' if static_demo else url_for('static', filename='library.css') }}">
-{% if static_demo %}<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'"><script src="browse.js" defer></script>{% endif %}
+  <link rel="icon" href="{{ 'bookwise.svg' if static_demo else url_for('static', filename='bookwise.svg') }}" type="image/svg+xml">
+  <script src="{{ 'browse.js' if static_demo else url_for('static', filename='browse.js') }}" defer></script>
   <script src="{{ 'shortlist.js' if static_demo else url_for('static', filename='shortlist.js') }}" defer></script>
 </head>
+{% set home = 'index.html' if static_demo else url_for('index') %}
+{% set featured = books[selected or 'low-tide'] %}
 <body>
-  <main>
-    <header class="library-heading">
-      <a class="wordmark" href="{{ 'index.html' if static_demo else url_for('index') }}">BookWise</a>
-      <div class="heading-row">
-        <h1>Reading index</h1>
-        <p>{% if static_demo %}<span class="edition">Static demo</span>{% endif %}{{ books|length }} fictional titles with synthetic reader ratings</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead wrap">
+    <a class="wordmark" href="{{ home }}">Book<span>Wise</span></a>
+    <nav aria-label="Main">
+      <a href="{{ home ~ '#discovery' if selected else '#discovery' }}"{% if selected %} data-discovery-link{% endif %}>Discover</a>
+      <a href="#reading-list" id="shortlist-jump" hidden>Reading list</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    {%- if not selected %}
+    <section class="feature" aria-labelledby="feature-title">
+      <div class="feature-copy">
+        <p class="feature-label">From the fictional library</p>
+        <h1 id="feature-title">{{ featured.title }}</h1>
+        <p class="author">{{ featured.author }}</p>
+        <p class="feature-description">{{ featured.description }}</p>
+        <a class="primary" data-discovery-link href="{{ book_url(featured.book_id) }}">Find related books <span aria-hidden="true">→</span></a>
       </div>
-      {% if static_demo %}<p><a href="original/">Open the original BookWise design</a></p>{% endif %}
-    </header>
-    <div class="layout">
-      <section aria-labelledby="find">
-        {% set featured = selected or books|first %}
-        <div class="recommendation">
-          <div class="feature">
-            <div class="book-jacket jacket-{{ featured }}" aria-hidden="true"><span>{{ books[featured][0] }}</span></div>
-            <div>
-              <h2 id="find">Find a related book</h2>
-              <p>{{ books[featured][1] }}</p>
-            </div>
+      <div class="feature-stage">
+        <a class="hero-book hero-back" aria-label="Explore {{ books['weather-room'].title }}" data-discovery-link href="{{ book_url('weather-room') }}">
+          {{ jacket(books['weather-room']) }}
+        </a>
+        <a class="hero-book hero-front" aria-label="Explore {{ featured.title }}" data-discovery-link href="{{ book_url(featured.book_id) }}">
+          {{ jacket(featured) }}
+        </a>
+      </div>
+    </section>
+    {%- else %}
+    <section class="detail" aria-labelledby="detail-title">
+      <div class="detail-cover">{{ jacket(featured) }}</div>
+      <div class="detail-copy">
+        <p class="feature-label">{{ featured.subject }}</p>
+        <h1 id="detail-title">{{ featured.title }}</h1>
+        <p class="author">{{ featured.author }}</p>
+        <p>{{ featured.description }}</p>
+        <p class="cover-note">{{ cover_status }} · {{ cover_source }}</p>
+      </div>
+    </section>
+    <div class="related-layout">
+    <section class="recommendations" aria-labelledby="related">
+      <h2 id="related">Readers of {{ featured.title }} also liked</h2>
+      {%- if suggestions %}
+      <p>Related in this synthetic sample. The ranking compares centered ratings from shared readers and discounts small overlaps.</p>
+      <ol class="suggestions">
+        {%- for row in suggestions %}
+        <li>
+          <div>
+            <a data-discovery-link href="{{ book_url(row.id) }}">{{ row.title }}</a>
+            <p class="author">{{ books[row.id].author }}</p>
+            <p class="support">{{ row.count }} shared fictional readers</p>
           </div>
-          <form id="book-form" action="{{ 'index.html' if static_demo else url_for('recommend', _method='GET') }}" method="get">
-            <label for="book">Choose a title</label>
-            <div class="field">
-              <select id="book" name="book" required>
-                {% for id, (title, subject) in books.items() %}
-                <option value="{{ id }}"{% if static_demo %} data-page="book-{{ id }}.html"{% endif %}{% if id == selected %} selected{% endif %}>{{ title }}</option>
-                {% endfor %}
-              </select>
-              <button type="submit">Find related</button>
-            </div>
-          </form>
-        </div>
-        {% if selected %}
-          <h3>Readers of {{ books[selected][0] }} also liked</h3>
-          {% if suggestions %}
-            <ol class="suggestions">
-              {% for row in suggestions %}
-              <li><a href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a>
-                <span>{{ row.count }} shared fictional readers</span></li>
-              {% endfor %}
-            </ol>
-          {% else %}
-            <p>There are too few positive overlaps for this title in the sample.</p>
-          {% endif %}
-        {% endif %}
-        <details><summary>How ranking works</summary>
-          <p>The calculation compares two titles over readers who rated both. It centers ratings on each reader’s average and discounts similarities based on few shared ratings.</p>
-        </details>
-      </section>
-      <section aria-labelledby="rank">
-        <h2 id="rank">Highest sample ratings</h2>
-        <ol class="rank">
-          {% for row in popular %}
-          <li>
-            <span class="book-spine jacket-{{ row.id }}" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="{{ row.id }}" href="{{ ('book-' ~ row.id ~ '.html') if static_demo else url_for('recommend', _method='GET', book=row.id) }}">{{ row.title }}</a><span>{{ row.subject }}</span></div>
-            <span class="rating"><strong>{{ '%.2f'|format(row.mean) }}</strong> <span>{{ row.count }} ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="{{ row.id }}" aria-label="Save {{ row.title }} to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          {% endfor %}
-        </ol>
-        <section id="shortlist" aria-labelledby="reading-list" hidden>
-          <h2 id="reading-list">Reading list</h2>
-          <p id="shortlist-empty">Save a title to find it again in this browser.</p>
-          <ul id="saved-titles"></ul>
-          <p id="shortlist-status" role="status"></p>
-        </section>
-      </section>
+          <button type="button" class="shortlist-toggle" data-book="{{ row.id }}" aria-label="Save recommendation {{ row.title }} to reading list" aria-pressed="false" hidden>Save</button>
+        </li>
+        {%- endfor %}
+      </ol>
+      {%- else %}
+      <p>There are too few positive overlaps for this title in the sample. Try another title in the reading index.</p>
+      {%- endif %}
+    </section>
+    {{ reading_list() }}
     </div>
+    {%- endif %}
+
+    <section class="discovery" id="discovery" aria-labelledby="reading-index" data-mode="{{ data_mode }}" data-source-revision="{{ source_revision }}">
+      <div class="discovery-header">
+        <div>
+          <h2 id="reading-index">Reading index</h2>
+          <p>{% if static_demo %}<span class="edition">Static demo</span>{% endif %}{{ books|length }} fictional titles with invented authors and synthetic reader ratings</p>
+        </div>
+        <search id="catalog-search" hidden>
+          <label for="query">Search by title or author</label>
+          <div class="search-field">
+            <input id="query" type="search" maxlength="120" autocomplete="off" placeholder="e.g. Mara Vale" aria-controls="catalog">
+            <button id="clear-search" type="button" hidden>Clear search</button>
+          </div>
+        </search>
+      </div>
+      <div class="catalog-meta">
+        <p id="catalog-count" role="status">{{ books|length }} books</p>
+        <p>Ordered by sample rating</p>
+      </div>
+      <p id="catalog-empty" hidden>No titles or authors match your search.</p>
+      <ul class="catalog" id="catalog" role="list">
+        {%- for row in popular %}
+        {%- set book = books[row.id] %}
+        <li class="catalog-book" data-search-title="{{ book.title }}" data-search-author="{{ book.author }}">
+          <a class="cover-link" aria-label="Explore {{ book.title }}" data-discovery-link href="{{ book_url(row.id) }}">{{ jacket(book) }}</a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="{{ row.id }}" data-discovery-link href="{{ book_url(row.id) }}">{{ book.title }}</a></h3>
+              <p class="author">{{ book.author }}</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="{{ row.id }}" aria-label="Save {{ book.title }} to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">{{ '%.2f'|format(row.mean) }} · {{ row.count }} sample ratings</p>
+        </li>
+        {%- endfor %}
+      </ul>
+    </section>
+
+    {%- if not selected %}{{ reading_list() }}{% endif %}
+
+    <section class="title-picker" aria-labelledby="find">
+      <h2 id="find">Find a related book</h2>
+      <form id="book-form" action="{{ home if static_demo else url_for('recommend', _method='GET') }}" method="get">
+        <label for="book">Choose a title</label>
+        <div class="field">
+          <select id="book" name="book" required>
+            {%- for id, book in books.items() %}
+            <option value="{{ id }}"{% if static_demo %} data-page="book-{{ id }}.html"{% endif %}{% if id == selected %} selected{% endif %}>{{ book.title }}</option>
+            {%- endfor %}
+          </select>
+          <button class="primary" type="submit">Find related</button>
+        </div>
+      </form>
+      <details><summary>How ranking works</summary>
+        <p>The calculation compares two titles over readers who rated both. It centers ratings on each reader’s average and discounts similarities based on few shared ratings. Scores describe the fictional fixture only.</p>
+      </details>
+    </section>
   </main>
+  <footer class="wrap footer">
+    <p>BookWise uses fictional metadata and ratings. Cover artwork is original CSS.</p>
+    {%- if static_demo %}<a href="original/">Open the original BookWise design</a>{% endif %}
+  </footer>
 </body>
 </html>

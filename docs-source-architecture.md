@@ -2,13 +2,25 @@
 
 Flask renders the Jinja library at `GET /`. Recommendations run on request at `GET /recommend?book=<title-id>` and `POST /recommend_books` with the form field `book`. Both routes validate IDs against the fixture in [app.py](app.py). POST bodies are capped at 2 KiB. The runnable backend uses the checked-in Python fixture and requires no database. The historical real-book pipeline needs additional datasets and serialized inputs and is outside this runtime verification.
 
-[export_demo.py](export_demo.py) uses the Flask template and ranking functions to build the Pages reading index, eight title pages, a stylesheet and two scripts. It also builds `docs/original/` from the adapted original HTML templates, with a landing page, an initial form, eight result pages and a stylesheet. The original preview credits and links to the authored interface. It uses the same fictional titles, sample ratings and ranking as the reading index. The preview retains external Bootstrap, icon, font and hero image references. Forms open generated title pages, and internal destinations are relative to the repository subpath.
+[catalog.py](catalog.py) defines the `bookwise-synthetic-v1` discovery fixture. It retains the original eight stable title IDs, titles and subjects, and supplies fictional authors and descriptions authored for this sample. Jackets are typographic placeholders from [the local stylesheet](static/library.css). The ratings matrix and collaborative ranking remain in [app.py](app.py). No external catalog, pretrained model or book-cover assets are required by the reading index.
 
-Both editions store the list as a JSON array of known title IDs in `localStorage` under `bookwise:reading-list:v1`. The list survives navigation and reload within a browser profile and origin, and reconciles updates from other tabs on that origin. Unknown IDs and malformed stored data are ignored. When a write fails, the app retains the prior displayed list and announces the storage error.
+Flask and [export_demo.py](export_demo.py) call the same renderer. The export contains the reading index, eight precomputed title pages and their first-party assets. [Search](static/browse.js) filters the rendered title and author fields using case-insensitive substring matching. It keeps the query in the current URL and carries it to the selected title page. It reports the visible count and can reset an empty search. Direct title links still work with JavaScript disabled. The collection retains its sample-rating order as it narrows.
+
+The export also builds `docs/original/` from the adapted original HTML templates, with a landing page, an initial form, eight result pages and a stylesheet. The original preview credits and links to the authored interface. It uses the same fictional titles, sample ratings and ranking as the reading index. The preview retains its external Bootstrap, icon, font and hero image references. Forms open generated title pages, and internal destinations are relative to the repository subpath.
+
+Both editions store the list as a JSON array of known title IDs in `localStorage` under `bookwise:reading-list:v1`. A title can be saved from the reading index or recommendations and removed directly from the list. The list survives navigation and reload within a browser profile and origin, and reconciles updates from other tabs on that origin. Unknown IDs and malformed stored data are ignored. When a write fails, the app retains the prior displayed list and announces the storage error.
+
+## Verify local discovery
+
+`python -m scripts.project verify` runs the Python suite and compares a fresh export with `docs/` byte for byte.
+
+`python -m scripts.project smoke` runs [the discovery browser check](scripts/verify_discovery.mjs) in Edge. It serves Flask and the checked-in static export under a Pages-style subpath on loopback. At 1440×900, 1920×1080, 768×1024 and 390×844 it checks title and author matches, clearing a search with no results, opening an actual recommendation, saving, reloading, removing, and returning to the filtered index. It also checks horizontal overflow, axe results, and denied storage writes.
+
+Use Node.js 22 or later, Edge, `playwright-core` and `axe-core`. The check looks for packages in this project or the adjacent `ishu-ai` checkout. Set `BOOKWISE_NODE_PROJECT` to use a different existing installation. Pass `--capture` to save local review screenshots in the ignored `test-results/` directory. With the existing Playwright FFmpeg cache configured, `--record` also captures the desktop Flask journey for local review.
 
 ## Verify and record the release
 
-`python -m scripts.project verify` runs the Python suite and compares a fresh export with `docs/` byte for byte.
+The published checkpoint below predates editorial discovery. The discovery checks exercise the local Flask app and the local static export. Human visual sign-off and public release verification for discovery remain pending.
 
 [scripts/verify_demo.mjs](scripts/verify_demo.mjs) runs the save, recommend, reload, remove and reload journey in fresh Edge contexts against local Flask and public Pages at 1440×900, 1920×1080, 768×1024 and 390×844. On Pages it starts in the original preview, requests recommendations for Maps at Low Tide and follows the link to the reading index. It tabs to the save button, checks focus, activates the button with Space and removes the title with a pointer click or a tap at 390×844. It checks overflow and axe results on the saved recommendations page and exercises a blocked storage write in a separate context for each edition. A loopback HTTP POST verifies the Flask form route with The Last Night Train.
 

@@ -4,16 +4,9 @@ from statistics import fmean
 
 from flask import Flask, abort, render_template, request
 
-BOOKS = {
-    "low-tide": ("Maps at Low Tide", "Coastal field notes"),
-    "glass-garden": ("The Glass Garden", "Plant care and observation"),
-    "quiet-forest": ("Hours in a Quiet Forest", "Woodland ecology"),
-    "night-train": ("The Last Night Train", "Railway mystery"),
-    "street-lamps": ("A City of Street Lamps", "Urban history"),
-    "silver-case": ("The Silver Case", "Archival mystery"),
-    "weather-room": ("The Weather Room", "Everyday meteorology"),
-    "signal-fire": ("Signal Fires at Dawn", "Discrete communication"),
-}
+from catalog import CATALOG, COVER_SOURCE, COVER_STATUS, DATA_MODE, SOURCE_REVISION
+
+BOOKS = {key: (book.title, book.subject) for key, book in CATALOG.items()}
 RATINGS = (
     {"low-tide": 5, "glass-garden": 5, "quiet-forest": 4, "night-train": 2, "weather-room": 4},
     {"low-tide": 5, "glass-garden": 4, "quiet-forest": 5, "silver-case": 2, "weather-room": 5},
@@ -65,15 +58,26 @@ app.config["MAX_CONTENT_LENGTH"] = 2048
 
 @app.after_request
 def response_headers(response):
-    response.headers["Content-Security-Policy"] = "default-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    )
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
 
+def render_library(selected=None, *, static_demo=False):
+    return render_template(
+        "library.html", popular=popular(), books=CATALOG, selected=selected,
+        suggestions=related(selected) if selected else (), static_demo=static_demo,
+        data_mode=DATA_MODE, source_revision=SOURCE_REVISION,
+        cover_status=COVER_STATUS, cover_source=COVER_SOURCE,
+    )
+
+
 @app.get("/")
 def index():
-    return render_template("library.html", popular=popular(), books=BOOKS, selected=None, suggestions=())
+    return render_library()
 
 
 @app.route("/recommend", methods=["GET"])
@@ -82,6 +86,5 @@ def recommend():
     key = request.values.get("book")
     if key is not None and key not in BOOKS:
         abort(400, "Choose a title in the synthetic library.")
-    return render_template("library.html", popular=popular(), books=BOOKS, selected=key,
-                           suggestions=related(key) if key else ())
+    return render_library(key)
 

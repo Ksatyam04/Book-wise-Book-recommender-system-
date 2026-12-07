@@ -1,150 +1,254 @@
+
+
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>BookWise · Reading index</title>
+  <title>The Glass Garden · BookWise</title>
+
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'self'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+
   <link rel="stylesheet" href="library.css">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'"><script src="browse.js" defer></script>
+  <link rel="icon" href="bookwise.svg" type="image/svg+xml">
+  <script src="browse.js" defer></script>
   <script src="shortlist.js" defer></script>
 </head>
+
+
 <body>
-  <main>
-    <header class="library-heading">
-      <a class="wordmark" href="index.html">BookWise</a>
-      <div class="heading-row">
-        <h1>Reading index</h1>
-        <p><span class="edition">Static demo</span>8 fictional titles with synthetic reader ratings</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead wrap">
+    <a class="wordmark" href="index.html">Book<span>Wise</span></a>
+    <nav aria-label="Main">
+      <a href="index.html#discovery" data-discovery-link>Discover</a>
+      <a href="#reading-list" id="shortlist-jump" hidden>Reading list</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="detail" aria-labelledby="detail-title">
+      <div class="detail-cover"><span class="jacket jacket-glass-garden" aria-hidden="true">
+    <span class="jacket-title">The Glass Garden</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Iona Reed</span>
+  </span></div>
+      <div class="detail-copy">
+        <p class="feature-label">Plant care and observation</p>
+        <h1 id="detail-title">The Glass Garden</h1>
+        <p class="author">Iona Reed</p>
+        <p>A season inside a greenhouse, told through the small changes in its light, leaves and soil.</p>
+        <p class="cover-note">Typographic placeholder · Original BookWise CSS</p>
       </div>
-      <p><a href="original/">Open the original BookWise design</a></p>
-    </header>
-    <div class="layout">
-      <section aria-labelledby="find">
-        
-        <div class="recommendation">
-          <div class="feature">
-            <div class="book-jacket jacket-glass-garden" aria-hidden="true"><span>The Glass Garden</span></div>
-            <div>
-              <h2 id="find">Find a related book</h2>
-              <p>Plant care and observation</p>
-            </div>
+    </section>
+    <div class="related-layout">
+    <section class="recommendations" aria-labelledby="related">
+      <h2 id="related">Readers of The Glass Garden also liked</h2>
+      <p>Related in this synthetic sample. The ranking compares centered ratings from shared readers and discounts small overlaps.</p>
+      <ol class="suggestions">
+        <li>
+          <div>
+            <a data-discovery-link href="book-quiet-forest.html">Hours in a Quiet Forest</a>
+            <p class="author">Ellis Moss</p>
+            <p class="support">4 shared fictional readers</p>
           </div>
-          <form id="book-form" action="index.html" method="get">
-            <label for="book">Choose a title</label>
-            <div class="field">
-              <select id="book" name="book" required>
-                
-                <option value="low-tide" data-page="book-low-tide.html">Maps at Low Tide</option>
-                
-                <option value="glass-garden" data-page="book-glass-garden.html" selected>The Glass Garden</option>
-                
-                <option value="quiet-forest" data-page="book-quiet-forest.html">Hours in a Quiet Forest</option>
-                
-                <option value="night-train" data-page="book-night-train.html">The Last Night Train</option>
-                
-                <option value="street-lamps" data-page="book-street-lamps.html">A City of Street Lamps</option>
-                
-                <option value="silver-case" data-page="book-silver-case.html">The Silver Case</option>
-                
-                <option value="weather-room" data-page="book-weather-room.html">The Weather Room</option>
-                
-                <option value="signal-fire" data-page="book-signal-fire.html">Signal Fires at Dawn</option>
-                
-              </select>
-              <button type="submit">Find related</button>
-            </div>
-          </form>
-        </div>
-        
-          <h3>Readers of The Glass Garden also liked</h3>
-          
-            <ol class="suggestions">
-              
-              <li><a href="book-quiet-forest.html">Hours in a Quiet Forest</a>
-                <span>4 shared fictional readers</span></li>
-              
-              <li><a href="book-low-tide.html">Maps at Low Tide</a>
-                <span>3 shared fictional readers</span></li>
-              
-              <li><a href="book-silver-case.html">The Silver Case</a>
-                <span>2 shared fictional readers</span></li>
-              
-            </ol>
-          
-        
-        <details><summary>How ranking works</summary>
-          <p>The calculation compares two titles over readers who rated both. It centers ratings on each reader’s average and discounts similarities based on few shared ratings.</p>
-        </details>
-      </section>
-      <section aria-labelledby="rank">
-        <h2 id="rank">Highest sample ratings</h2>
-        <ol class="rank">
-          
-          <li>
-            <span class="book-spine jacket-quiet-forest" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="quiet-forest" href="book-quiet-forest.html">Hours in a Quiet Forest</a><span>Woodland ecology</span></div>
-            <span class="rating"><strong>4.17</strong> <span>6 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="quiet-forest" aria-label="Save Hours in a Quiet Forest to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-          <li>
-            <span class="book-spine jacket-silver-case" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="silver-case" href="book-silver-case.html">The Silver Case</a><span>Archival mystery</span></div>
-            <span class="rating"><strong>4.17</strong> <span>6 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="silver-case" aria-label="Save The Silver Case to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-          <li>
-            <span class="book-spine jacket-weather-room" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="weather-room" href="book-weather-room.html">The Weather Room</a><span>Everyday meteorology</span></div>
-            <span class="rating"><strong>4.17</strong> <span>6 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="weather-room" aria-label="Save The Weather Room to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-          <li>
-            <span class="book-spine jacket-street-lamps" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="street-lamps" href="book-street-lamps.html">A City of Street Lamps</a><span>Urban history</span></div>
-            <span class="rating"><strong>4.00</strong> <span>6 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="street-lamps" aria-label="Save A City of Street Lamps to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-          <li>
-            <span class="book-spine jacket-low-tide" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="low-tide" href="book-low-tide.html">Maps at Low Tide</a><span>Coastal field notes</span></div>
-            <span class="rating"><strong>4.00</strong> <span>6 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="low-tide" aria-label="Save Maps at Low Tide to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-          <li>
-            <span class="book-spine jacket-glass-garden" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="glass-garden" href="book-glass-garden.html">The Glass Garden</a><span>Plant care and observation</span></div>
-            <span class="rating"><strong>4.00</strong> <span>5 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="glass-garden" aria-label="Save The Glass Garden to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-          <li>
-            <span class="book-spine jacket-signal-fire" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="signal-fire" href="book-signal-fire.html">Signal Fires at Dawn</a><span>Discrete communication</span></div>
-            <span class="rating"><strong>3.71</strong> <span>7 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="signal-fire" aria-label="Save Signal Fires at Dawn to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-          <li>
-            <span class="book-spine jacket-night-train" aria-hidden="true"></span>
-            <div class="book-entry"><a data-title="night-train" href="book-night-train.html">The Last Night Train</a><span>Railway mystery</span></div>
-            <span class="rating"><strong>3.71</strong> <span>7 ratings</span></span>
-            <button type="button" class="shortlist-toggle" data-book="night-train" aria-label="Save The Last Night Train to reading list" aria-pressed="false" hidden>Save</button>
-          </li>
-          
-        </ol>
-        <section id="shortlist" aria-labelledby="reading-list" hidden>
-          <h2 id="reading-list">Reading list</h2>
-          <p id="shortlist-empty">Save a title to find it again in this browser.</p>
-          <ul id="saved-titles"></ul>
-          <p id="shortlist-status" role="status"></p>
-        </section>
-      </section>
+          <button type="button" class="shortlist-toggle" data-book="quiet-forest" aria-label="Save recommendation Hours in a Quiet Forest to reading list" aria-pressed="false" hidden>Save</button>
+        </li>
+        <li>
+          <div>
+            <a data-discovery-link href="book-low-tide.html">Maps at Low Tide</a>
+            <p class="author">Mara Vale</p>
+            <p class="support">3 shared fictional readers</p>
+          </div>
+          <button type="button" class="shortlist-toggle" data-book="low-tide" aria-label="Save recommendation Maps at Low Tide to reading list" aria-pressed="false" hidden>Save</button>
+        </li>
+        <li>
+          <div>
+            <a data-discovery-link href="book-silver-case.html">The Silver Case</a>
+            <p class="author">Clara Voss</p>
+            <p class="support">2 shared fictional readers</p>
+          </div>
+          <button type="button" class="shortlist-toggle" data-book="silver-case" aria-label="Save recommendation The Silver Case to reading list" aria-pressed="false" hidden>Save</button>
+        </li>
+      </ol>
+    </section>
+    <section id="shortlist" aria-labelledby="reading-list" hidden>
+    <h2 id="reading-list" tabindex="-1">Reading list</h2>
+    <p id="shortlist-empty">Save a title to find it again in this browser.</p>
+    <ul id="saved-titles"></ul>
+    <p id="shortlist-status" role="status"></p>
+  </section>
     </div>
+
+    <section class="discovery" id="discovery" aria-labelledby="reading-index" data-mode="synthetic" data-source-revision="bookwise-synthetic-v1">
+      <div class="discovery-header">
+        <div>
+          <h2 id="reading-index">Reading index</h2>
+          <p><span class="edition">Static demo</span>8 fictional titles with invented authors and synthetic reader ratings</p>
+        </div>
+        <search id="catalog-search" hidden>
+          <label for="query">Search by title or author</label>
+          <div class="search-field">
+            <input id="query" type="search" maxlength="120" autocomplete="off" placeholder="e.g. Mara Vale" aria-controls="catalog">
+            <button id="clear-search" type="button" hidden>Clear search</button>
+          </div>
+        </search>
+      </div>
+      <div class="catalog-meta">
+        <p id="catalog-count" role="status">8 books</p>
+        <p>Ordered by sample rating</p>
+      </div>
+      <p id="catalog-empty" hidden>No titles or authors match your search.</p>
+      <ul class="catalog" id="catalog" role="list">
+        <li class="catalog-book" data-search-title="Hours in a Quiet Forest" data-search-author="Ellis Moss">
+          <a class="cover-link" aria-label="Explore Hours in a Quiet Forest" data-discovery-link href="book-quiet-forest.html"><span class="jacket jacket-quiet-forest" aria-hidden="true">
+    <span class="jacket-title">Hours in a Quiet Forest</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Ellis Moss</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="quiet-forest" data-discovery-link href="book-quiet-forest.html">Hours in a Quiet Forest</a></h3>
+              <p class="author">Ellis Moss</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="quiet-forest" aria-label="Save Hours in a Quiet Forest to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">4.17 · 6 sample ratings</p>
+        </li>
+        <li class="catalog-book" data-search-title="The Silver Case" data-search-author="Clara Voss">
+          <a class="cover-link" aria-label="Explore The Silver Case" data-discovery-link href="book-silver-case.html"><span class="jacket jacket-silver-case" aria-hidden="true">
+    <span class="jacket-title">The Silver Case</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Clara Voss</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="silver-case" data-discovery-link href="book-silver-case.html">The Silver Case</a></h3>
+              <p class="author">Clara Voss</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="silver-case" aria-label="Save The Silver Case to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">4.17 · 6 sample ratings</p>
+        </li>
+        <li class="catalog-book" data-search-title="The Weather Room" data-search-author="Mara Vale">
+          <a class="cover-link" aria-label="Explore The Weather Room" data-discovery-link href="book-weather-room.html"><span class="jacket jacket-weather-room" aria-hidden="true">
+    <span class="jacket-title">The Weather Room</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Mara Vale</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="weather-room" data-discovery-link href="book-weather-room.html">The Weather Room</a></h3>
+              <p class="author">Mara Vale</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="weather-room" aria-label="Save The Weather Room to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">4.17 · 6 sample ratings</p>
+        </li>
+        <li class="catalog-book" data-search-title="A City of Street Lamps" data-search-author="Nina Calder">
+          <a class="cover-link" aria-label="Explore A City of Street Lamps" data-discovery-link href="book-street-lamps.html"><span class="jacket jacket-street-lamps" aria-hidden="true">
+    <span class="jacket-title">A City of Street Lamps</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Nina Calder</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="street-lamps" data-discovery-link href="book-street-lamps.html">A City of Street Lamps</a></h3>
+              <p class="author">Nina Calder</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="street-lamps" aria-label="Save A City of Street Lamps to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">4.00 · 6 sample ratings</p>
+        </li>
+        <li class="catalog-book" data-search-title="Maps at Low Tide" data-search-author="Mara Vale">
+          <a class="cover-link" aria-label="Explore Maps at Low Tide" data-discovery-link href="book-low-tide.html"><span class="jacket jacket-low-tide" aria-hidden="true">
+    <span class="jacket-title">Maps at Low Tide</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Mara Vale</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="low-tide" data-discovery-link href="book-low-tide.html">Maps at Low Tide</a></h3>
+              <p class="author">Mara Vale</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="low-tide" aria-label="Save Maps at Low Tide to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">4.00 · 6 sample ratings</p>
+        </li>
+        <li class="catalog-book" data-search-title="The Glass Garden" data-search-author="Iona Reed">
+          <a class="cover-link" aria-label="Explore The Glass Garden" data-discovery-link href="book-glass-garden.html"><span class="jacket jacket-glass-garden" aria-hidden="true">
+    <span class="jacket-title">The Glass Garden</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Iona Reed</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="glass-garden" data-discovery-link href="book-glass-garden.html">The Glass Garden</a></h3>
+              <p class="author">Iona Reed</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="glass-garden" aria-label="Save The Glass Garden to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">4.00 · 5 sample ratings</p>
+        </li>
+        <li class="catalog-book" data-search-title="Signal Fires at Dawn" data-search-author="Theo Finch">
+          <a class="cover-link" aria-label="Explore Signal Fires at Dawn" data-discovery-link href="book-signal-fire.html"><span class="jacket jacket-signal-fire" aria-hidden="true">
+    <span class="jacket-title">Signal Fires at Dawn</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Theo Finch</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="signal-fire" data-discovery-link href="book-signal-fire.html">Signal Fires at Dawn</a></h3>
+              <p class="author">Theo Finch</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="signal-fire" aria-label="Save Signal Fires at Dawn to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">3.71 · 7 sample ratings</p>
+        </li>
+        <li class="catalog-book" data-search-title="The Last Night Train" data-search-author="Adrian Lark">
+          <a class="cover-link" aria-label="Explore The Last Night Train" data-discovery-link href="book-night-train.html"><span class="jacket jacket-night-train" aria-hidden="true">
+    <span class="jacket-title">The Last Night Train</span>
+    <span class="jacket-mark"></span>
+    <span class="jacket-author">Adrian Lark</span>
+  </span></a>
+          <div class="book-meta">
+            <div>
+              <h3><a data-title="night-train" data-discovery-link href="book-night-train.html">The Last Night Train</a></h3>
+              <p class="author">Adrian Lark</p>
+            </div>
+            <button type="button" class="shortlist-toggle" data-book="night-train" aria-label="Save The Last Night Train to reading list" aria-pressed="false" hidden>Save</button>
+          </div>
+          <p class="sample-rating">3.71 · 7 sample ratings</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="title-picker" aria-labelledby="find">
+      <h2 id="find">Find a related book</h2>
+      <form id="book-form" action="index.html" method="get">
+        <label for="book">Choose a title</label>
+        <div class="field">
+          <select id="book" name="book" required>
+            <option value="low-tide" data-page="book-low-tide.html">Maps at Low Tide</option>
+            <option value="glass-garden" data-page="book-glass-garden.html" selected>The Glass Garden</option>
+            <option value="quiet-forest" data-page="book-quiet-forest.html">Hours in a Quiet Forest</option>
+            <option value="night-train" data-page="book-night-train.html">The Last Night Train</option>
+            <option value="street-lamps" data-page="book-street-lamps.html">A City of Street Lamps</option>
+            <option value="silver-case" data-page="book-silver-case.html">The Silver Case</option>
+            <option value="weather-room" data-page="book-weather-room.html">The Weather Room</option>
+            <option value="signal-fire" data-page="book-signal-fire.html">Signal Fires at Dawn</option>
+          </select>
+          <button class="primary" type="submit">Find related</button>
+        </div>
+      </form>
+      <details><summary>How ranking works</summary>
+        <p>The calculation compares two titles over readers who rated both. It centers ratings on each reader’s average and discounts similarities based on few shared ratings. Scores describe the fictional fixture only.</p>
+      </details>
+    </section>
   </main>
+  <footer class="wrap footer">
+    <p>BookWise uses fictional metadata and ratings. Cover artwork is original CSS.</p><a href="original/">Open the original BookWise design</a>
+  </footer>
 </body>
 </html>

@@ -1,11 +1,16 @@
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-for command in [[sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"]]:
-    subprocess.run(command, cwd=root, check=True)
+if sys.argv[1:2] == ["smoke"]:
+    env = {**os.environ, "BOOKWISE_PYTHON": sys.executable}
+    subprocess.run(["node", "scripts/verify_discovery.mjs", *sys.argv[2:]], cwd=root, env=env, check=True)
+    raise SystemExit(0)
+
+subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], cwd=root, check=True)
 
 with tempfile.TemporaryDirectory() as folder:
     from export_demo import export
